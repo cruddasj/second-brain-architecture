@@ -136,7 +136,12 @@ export function graphElements(
   existing: Record<string, Point>,
   saved: Record<string, Point>,
 ): ElementDefinition[] {
+  const firstThemeByNode = new Map<string, string>();
   const elements: ElementDefinition[] = graph.nodes.map((node) => {
+    // Preserve the first matching node even if an input repeats an ID.
+    if (!firstThemeByNode.has(node.id)) {
+      firstThemeByNode.set(node.id, node.themeIds[0] || "");
+    }
     const colours = node.themeIds.map(
       (id) => themeColours.get(id) || themePalette[0],
     );
@@ -165,24 +170,19 @@ export function graphElements(
       position: existing[node.id] || saved[node.id] || { x: 500, y: 360 },
     };
   });
-  elements.push(
-    ...graph.edges.map((edge, index) => ({
-      group: "edges" as const,
+  const edges = graph.edges.map((edge, index): ElementDefinition => {
+    const endpoint = edge.kind === "reference" ? edge.target : edge.source;
+    const themeId = firstThemeByNode.get(endpoint) || "";
+    return {
+      group: "edges",
       data: {
         id: `${edge.kind}:${edge.source}:${edge.target}:${index}`,
         ...edge,
-        edgeColour:
-          themeColours.get(
-            graph.nodes.find(
-              (node) =>
-                node.id ===
-                (edge.kind === "reference" ? edge.target : edge.source),
-            )?.themeIds[0] || "",
-          ) || "#9da4a7",
+        edgeColour: themeColours.get(themeId) || "#9da4a7",
       },
       classes: edge.kind,
-    })),
-  );
+    };
+  });
 
-  return elements;
+  return elements.concat(edges);
 }
