@@ -161,3 +161,18 @@ test("graph position storage keeps the existing scope, fallback and round-trip f
   assert.equal(entries.get(key), JSON.stringify(positions));
   assert.deepEqual(loadPositions(), positions);
 });
+
+test("edge colours keep the first matching node and fall back for missing endpoints", () => {
+  const graph = {
+    nodes: [node("same", { themeIds: ["first"] }), node("same", { themeIds: ["second"] })],
+    edges: [
+      { source: "missing", target: "same", kind: "reference" },
+      { source: "missing", target: "same", kind: "collection" },
+      { source: "same", target: "missing", kind: "reference" },
+    ],
+    themes: [],
+  };
+  const colours = new Map([["first", "red"], ["second", "blue"]]);
+  const edges = graphElements(graph, colours, {}, {}).slice(graph.nodes.length);
+  assert.deepEqual(edges.map(edge => edge.data.edgeColour), ["red", "#9da4a7", "#9da4a7"]);
+});

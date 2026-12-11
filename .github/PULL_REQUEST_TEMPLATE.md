@@ -56,7 +56,8 @@ Confirm that inherited behaviour is linked rather than copied.
 - [ ] Task definitions contain orchestration and task-specific behaviour rather than copies of routing, freshness, theme, safety or source-control policy.
 - [ ] Plugin files contain provider-specific configuration and adaptation rather than copies of Core semantics.
 - [ ] Lower-level task or Plugin instructions do not weaken or contradict the Core contract.
-- [ ] `2.core/index.md` and `2.core/system/activity-log.md` were updated where required.
+- [ ] `2.core/index.md` was updated where required.
+- [ ] Activity Log handling follows step 11 of `2.core/system/operating-rules.md` for the target repository.
 - [ ] A revert-assisted forget preserves the original Activity Log entry and appends a new one.
 - [ ] Source, skill and plugin statuses follow their explicit approval rules.
 - [ ] Core and add-on architecture, code, formats, examples and documentation contain no named AI-provider assumption or instruction.

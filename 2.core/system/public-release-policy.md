@@ -1,7 +1,7 @@
 ---
 title: Public-release policy
 type: system
-updated: 2026-09-05
+updated: 2026-12-11
 ---
 
 # Public-release policy
@@ -9,6 +9,13 @@ updated: 2026-09-05
 Read this policy before publishing, exporting or generating a public artefact. The [Core contract](../CONTRACT.md) and source-control safeguards still apply.
 
 A public architecture distribution contains generic architecture, examples and tooling only. Do not import personal knowledge, preferences, private configuration or private source material into it. Use synthetic examples for tests and documentation. Bundled examples must not assert installation, adoption, audit results or write authority for a deployed instance.
+
+Keep the public Activity Log template free of entries. Follow the
+[save workflow](operating-rules.md#authorised-save-workflow) for the destination.
+When exporting from a private instance, prepare a clean distribution separately.
+Never clear or replace the instance's history. Run
+`python 2.core/scripts/check_second_brain.py --public-scaffold` on the
+distribution. This adds a check for Activity Log entries to normal validation.
 
 Before a public release:
 

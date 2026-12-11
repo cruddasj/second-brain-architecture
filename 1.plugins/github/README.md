@@ -79,9 +79,15 @@ Its fields are:
   full upstream commit ID reconciled under the Core procedure. For initial
   setup, use the exact public revision copied.
 
-The public scaffold names its public architecture source. In
-`cruddasj/second-brain-architecture`, the
-[root workflow](../../.github/workflows/architecture-sync.yml) invokes the
+For the [Core save workflow](../../2.core/system/operating-rules.md#authorised-save-workflow),
+confirm the public distribution only when the actual push destination or pull
+request base is the public repository `cruddasj/second-brain-architecture`.
+Verify the destination through GitHub or the connected repository. A copied
+baseline only identifies the source of updates. The [validation workflow](../../.github/workflows/second-brain-check.yml)
+selects the [public release check](../../2.core/system/public-release-policy.md)
+only for that exact repository while public.
+
+In that repository the [root workflow](../../.github/workflows/architecture-sync.yml) invokes the
 [baseline updater](scripts/update-architecture-sync.cjs) after a pull request is
 merged into `main`, recording its full `merge_commit_sha` in a separate bot
 commit. This is the public distribution revision, not proof of a private sync.

@@ -1,7 +1,7 @@
 ---
 title: Source-control and memory transaction policy
 type: system
-updated: 2026-10-10
+updated: 2026-12-11
 ---
 
 # Source-control and memory transaction policy
@@ -106,7 +106,8 @@ xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx
 
 Generate the UUID with a standard UUID library or trusted platform function. Do not hand-build it from dates, project names, provider names, operation types or other meaningful text. A transaction ID is an opaque identity only; human-readable meaning belongs in the record content, Activity Log description and commit message.
 
-The same UUID must be used in every record changed by the transaction, the Activity Log entry and the commit-message scope. Once a transaction becomes canonical, its UUID is immutable and must never be reassigned to another transaction.
+Use the same UUID in every changed record, the commit-message scope and any
+Activity Log entry required by the [authorised save workflow](operating-rules.md#authorised-save-workflow). Once a transaction becomes canonical, its UUID is immutable and must never be reassigned to another transaction.
 
 Example UUIDv4 transaction IDs:
 
@@ -115,7 +116,10 @@ Example UUIDv4 transaction IDs:
 9f7c2e13-8b65-4d2a-a6f1-6cbe7e649b77
 ```
 
-A commit cannot contain its own SHA without changing that SHA. The Activity Log therefore records `Commit: enclosing commit`. After committing, return the actual SHA to the user as the durable receipt. The commit can later be located with its transaction UUID or with `git log -- 2.core/system/activity-log.md`.
+A commit cannot contain its own SHA without changing that SHA. When logging,
+record `Commit: enclosing commit`. Always return the actual SHA after committing.
+Locate a commit by its transaction UUID or, for logged changes, with
+`git log -- 2.core/system/activity-log.md`.
 
 For a pull request, the topic-branch SHA is only a proposal receipt. Squash, rebase or merge may produce a different canonical SHA. After merge, report the final commit reachable from the default branch; the transaction UUID remains the stable cross-reference.
 

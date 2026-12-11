@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-from retrieve import build_index, read_record, search
+from retrieve import build_index, markdown, read_record, search
 
 PROJECT = '2.core/knowledge/projects/delivery-plan.md'
 SUPPLIER = '2.core/knowledge/projects/supplier-agreement.md'
@@ -74,6 +74,32 @@ class RetrievalTests(unittest.TestCase):
         self.assertIn('supplier-agreement.md#delivery-conditions', body)
         self.assertNotIn('Historical sample inspection', body)
         self.assertEqual(result['omitted_sections'][0]['anchor'], 'event-log')
+
+    def test_markdown_groups_citations_without_changing_the_evidence(self):
+        index = build_index(self.repo, 'main')
+        result = read_record(index, PROJECT, 'next-milestone', expand=True)
+        output = markdown(result)
+        self.assertIn(index['revision'], output)
+        self.assertEqual(output.count('Source: '), 2)
+        for path in (PROJECT, SUPPLIER):
+            self.assertEqual(output.count(f']({path})'), 1)
+            blocks = [b for b in result['blocks'] if b['path'] == path]
+            self.assertIn(''.join(b['text'] for b in blocks), output)
+            for block in blocks:
+                if block['anchor']:
+                    self.assertIn(f"`#{block['anchor']}`", output)
+        self.assertIn(f'Omitted: {PROJECT}#event-log', output)
+        self.assertIn('supplier-agreement.md#delivery-conditions (included in full', output)
+        self.assertNotIn('Historical sample inspection', output)
+
+    def test_markdown_never_labels_withheld_evidence_as_included(self):
+        result = read_record(build_index(self.repo, 'main'), PROJECT, max_chars=10, expand=True)
+        output = markdown(result)
+        self.assertIn('budget_exceeded', output)
+        self.assertIn('withheld: context budget exceeded', output)
+        self.assertNotIn('Source: ', output)
+        self.assertNotIn('Delivery on', output)
+        self.assertNotIn('Inspection approval is required.', output)
 
     def test_budget_refuses_partial_content(self):
         result = read_record(build_index(self.repo, 'main'), PROJECT, max_chars=10)

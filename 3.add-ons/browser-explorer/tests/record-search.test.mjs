@@ -27,6 +27,8 @@ const markdown = `# Synthetic guide
 
 A golden **dog** enjoys cafés beside a [friendly dog](#last-section).
 
+**north**north **no**rth
+
 [Another file](second.md)
 
 <!-- hiddencomment dog -->
@@ -102,6 +104,11 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
   await input.fill("golden dog");
   await expect(status).toHaveText("1 of 1 match");
   assert.equal(await activeText(), "golden dog"); // Crosses the bold text boundary.
+  await input.fill("north");
+  await expect(status).toHaveText("1 of 3 matches");
+  const spans = await page.evaluate(() => [...CSS.highlights.get("record-search-matches")].map(range =>
+    [range.toString(), range.startContainer.parentElement.tagName, range.endContainer.parentElement.tagName]));
+  assert.deepEqual(spans, [["north", "STRONG", "STRONG"], ["north", "P", "P"], ["north", "STRONG", "P"]]);
   await input.fill("CAFE");
   await expect(status).toHaveText("1 of 2 matches");
   await page.getByRole("button", { name: "Next match", exact: true }).click();

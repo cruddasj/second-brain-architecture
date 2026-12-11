@@ -279,6 +279,29 @@ class ValidatorRepositoryFixtureTests(unittest.TestCase):
             "Skill example depends on missing skill missing-skill",
         )
 
+    def test_public_scaffold_rejects_even_unreferenced_log_entries(self):
+        fixture = self.with_fixture()
+        log = "2.core/system/activity-log.md"
+        intro = "# Activity log\n\nKeep entries below.\n\n"
+        fixture.write(log, intro)
+        result = fixture.run("--public-scaffold")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+        fixture.write(log, intro + self.transaction_log())
+        result = fixture.run("--public-scaffold")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Public scaffold Activity Log must contain no entries", result.stdout)
+        # Private instances retain history even when no current record refers to it.
+        result = fixture.run()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_public_scaffold_still_checks_live_transaction_references(self):
+        fixture = self.with_fixture()
+        fixture.add_knowledge("synthetic", self.transaction_record())
+        result = fixture.run("--public-scaffold")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Missing Activity Log entry", result.stdout)
+
     def test_valid_transaction_and_legacy_identifier_pass(self):
         for transaction in (self.TRANSACTION, "2020-01-01-synthetic-save",
                             "`2020-01-01-synthetic-save`"):

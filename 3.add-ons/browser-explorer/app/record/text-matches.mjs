@@ -26,7 +26,10 @@ function normalise(text) {
 }
 
 export function findTextMatches(text, query) {
-  const needle = normalise(query).value.trim();
+  return matchNeedle(text, normalise(query).value.trim());
+}
+
+function matchNeedle(text, needle) {
   if (!needle) return [];
   const { value, offsets } = normalise(text);
   const matches = [];
@@ -39,7 +42,8 @@ export function findTextMatches(text, query) {
 const textBlock = "p, h1, h2, h3, h4, h5, h6, li, pre, blockquote, th, td";
 
 export function findRenderedMatches(root, query) {
-  if (!query.trim()) return [];
+  const needle = normalise(query).value.trim();
+  if (!needle) return [];
   const groups = [];
   const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
@@ -52,14 +56,21 @@ export function findRenderedMatches(root, query) {
     group.nodes.push({ node, start: group.text.length, end: group.text.length + node.textContent.length });
     group.text += node.textContent;
   }
-  return groups.flatMap(({ text, nodes }) => findTextMatches(text, query).map(({ start, end }) => {
-    const first = nodes.find((part) => start < part.end);
-    const last = nodes.find((part) => end <= part.end);
-    const range = root.ownerDocument.createRange();
-    range.setStart(first.node, start - first.start);
-    range.setEnd(last.node, end - last.start);
-    return range;
-  }));
+  const ranges = [];
+  for (const { text, nodes } of groups) {
+    // Matches are ordered. A start on a boundary belongs to the next node,
+    // while an exclusive end on that boundary still belongs to the previous one.
+    let first = 0, last = 0;
+    for (const { start, end } of matchNeedle(text, needle)) {
+      while (start >= nodes[first].end) first++;
+      while (end > nodes[last].end) last++;
+      const range = root.ownerDocument.createRange();
+      range.setStart(nodes[first].node, start - nodes[first].start);
+      range.setEnd(nodes[last].node, end - nodes[last].start);
+      ranges.push(range);
+    }
+  }
+  return ranges;
 }
 
 export function clearMatchHighlights(root) {

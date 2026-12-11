@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from itertools import groupby
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -188,8 +189,14 @@ def markdown(result: dict) -> str:
         lines.append(f"\nOther matches: {result['omitted_matches']}")
     else:
         lines.append(f"\nStatus: {result['status']}; content characters: {result['required_chars']}")
-        for block in result['blocks']:
-            lines.extend([f"\nSource: [{block['path']}]({block['path']}#{block['anchor']})", block['text']])
+        # Keep the source and exact section addresses together, outside the evidence.
+        for path, group in groupby(result['blocks'], key=lambda block: block['path']):
+            blocks = list(group)
+            anchors = ' '.join(f"`#{b['anchor']}`" for b in blocks if b['anchor'])
+            lines.append(f"\nSource: [{PurePosixPath(path).name}]({path})")
+            if anchors:
+                lines.append(f"Sections: {anchors}")
+            lines.extend(['', ''.join(b['text'] for b in blocks)])
         for omitted in result['omitted_sections']:
             lines.append(f"Omitted: {omitted['path']}#{omitted['anchor']} ({omitted['reason']})")
         for reference in result['references']:

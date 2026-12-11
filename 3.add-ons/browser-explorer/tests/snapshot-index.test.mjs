@@ -37,3 +37,19 @@ test("snapshot Markdown index sorts paths, omits content, and preserves its inpu
   ]);
   assert.deepEqual(entries, original);
 });
+
+test("snapshot counts collections and keeps reciprocal themes in path order", () => {
+  const { graph } = buildBrainData([
+    { path: "2.core/themes/z.md", content: "[A](../knowledge/a.md) [X](x.md)" },
+    { path: "2.core/themes/x.md", content: "[A](../knowledge/a.md) [B](../knowledge/b.md) [Z](z.md)" },
+    { path: "2.core/themes/y.md", content: "# No links" },
+    { path: "2.core/knowledge/a.md", content: "[Z](../themes/z.md) [X](../themes/x.md) [Y](../themes/y.md)" },
+    { path: "2.core/knowledge/b.md", content: "# No links" },
+    { path: "2.core/knowledge/index.md", content: "# Index" },
+  ]);
+  const [knowledge, themes, a, b, x, y, z] = graph.nodes;
+  assert.equal(knowledge.excerpt, "Collection containing 2 records.");
+  assert.equal(themes.excerpt, "Collection containing 3 records.");
+  assert.deepEqual(a.themeIds, ["2.core/themes/x", "2.core/themes/z"]);
+  for (const node of [b, x, y, z]) assert.deepEqual(node.themeIds, []);
+});

@@ -100,6 +100,8 @@ export function buildGraph(entries, linkEntries = entries) {
     .filter((file) => file !== "2.core/memory/core.md");
   const records = [];
   const byPath = new Map();
+  const collectionCounts = new Map();
+  const themeMembership = new Map();
 
   for (const file of files) {
     const relativePath = file;
@@ -128,6 +130,8 @@ export function buildGraph(entries, linkEntries = entries) {
     };
     records.push(record);
     byPath.set(file, record);
+    collectionCounts.set(record.collection, (collectionCounts.get(record.collection) || 0) + 1);
+    if (record.kind !== "theme") themeMembership.set(record.id, []);
   }
 
   const resolvedLinks = new Map(records.map((record) => [record.id, new Set()]));
@@ -138,17 +142,16 @@ export function buildGraph(entries, linkEntries = entries) {
     }
   }
   const themes = records.filter((record) => record.kind === "theme");
-  const themeMembership = new Map(records.map((record) => [record.id, []]));
-  for (const record of records) {
-    if (record.kind === "theme") continue;
-    for (const theme of themes) {
-      if (resolvedLinks.get(record.id).has(theme.id) && resolvedLinks.get(theme.id).has(record.id)) {
-        themeMembership.get(record.id).push(theme.id);
+  // Visit actual links in theme order so the primary theme stays stable.
+  for (const theme of themes) {
+    for (const target of resolvedLinks.get(theme.id)) {
+      if (themeMembership.has(target) && resolvedLinks.get(target).has(theme.id)) {
+        themeMembership.get(target).push(theme.id);
       }
     }
   }
 
-  const collections = [...new Set(records.map((record) => record.collection))].sort();
+  const collections = [...collectionCounts.keys()].sort();
   const nodes = [
     ...collections.map((collection) => ({
       id: `collection:${collection}`,
@@ -156,13 +159,13 @@ export function buildGraph(entries, linkEntries = entries) {
       kind: "collection",
       collection,
       path: collectionIndexPaths.get(collection) || "",
-      excerpt: `Collection containing ${records.filter((record) => record.collection === collection).length} records.`,
+      excerpt: `Collection containing ${collectionCounts.get(collection)} records.`,
       details: {}, headings: [], stateCount: 0, eventCount: 0, themeIds: [],
     })),
     ...records.map((record) => ({
       id: record.id, title: record.title, kind: record.kind, collection: record.collection,
       path: record.path, excerpt: record.excerpt, details: record.details, headings: record.headings,
-      stateCount: record.stateCount, eventCount: record.eventCount, themeIds: themeMembership.get(record.id),
+      stateCount: record.stateCount, eventCount: record.eventCount, themeIds: themeMembership.get(record.id) ?? [],
     })),
   ];
   const edges = records.map((record) => ({ source: `collection:${record.collection}`, target: record.id, kind: "collection" }));

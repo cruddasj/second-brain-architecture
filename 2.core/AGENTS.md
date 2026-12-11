@@ -1,5 +1,9 @@
 # Core AI agent entry point
 
-Read and follow [CONTRACT.md](CONTRACT.md). Use its task-context table to load the required policies and records for the current operation. This entry point contains no second copy of the rules.
+Read [CONTRACT.md](CONTRACT.md) from the start through **Common tasks**.
+Follow every applicable route there. If you cannot select complete sections,
+read the whole file.
 
-For every attempted repository write, completion includes reporting the persistence result. Before giving the final response, follow the [Save confirmation format](system/operating-rules.md#save-confirmation-format). Do not substitute a conversational confirmation, tool result or provider-specific message for the required save receipt.
+For every attempted repository write, report persistence in the final
+[save confirmation](system/operating-rules.md#save-confirmation-format).
+A conversation, tool result or provider message cannot replace this receipt.
