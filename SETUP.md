@@ -80,6 +80,13 @@ At minimum, review:
 
 Your private repository becomes the canonical home of the second brain you create using this architecture.
 
+**Activity Log.** The public template starts empty. From your first authorised
+change, follow the [save workflow](2.core/system/operating-rules.md#authorised-save-workflow)
+and prepend one entry to [your Activity Log](2.core/system/activity-log.md) per
+transaction. This includes later architecture syncs. No setting is needed.
+Guided setup leaves the log untouched. Include the entry when you save the
+setup changes. Keep your history when applying updates.
+
 Before customising the copy, record the exact public commit it was created from
 using the selected hosting Plugin's baseline record. For the supplied GitHub
 Plugin, follow its [baseline field definitions](1.plugins/github/README.md#provider-owned-state)

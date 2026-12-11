@@ -106,7 +106,11 @@ Follow the [integration design policy](system/integration-design-policy.md). Lin
 
 ## Authorised write outcome
 
-Follow the [authorised save workflow](system/operating-rules.md#authorised-save-workflow) and [source-control policy](system/source-control-policy.md#remember-transaction). Validate with `python 2.core/scripts/check_second_brain.py`. Keep one transaction and Activity Log entry. Report proposed or canonical status. Failed validation, logging or persistence blocks completion.
+Follow the [authorised save workflow](system/operating-rules.md#authorised-save-workflow) and [source-control policy](system/source-control-policy.md#remember-transaction). Validate with `python 2.core/scripts/check_second_brain.py`. Keep one transaction and report proposed or canonical status.
+
+Log each instance change, including private architecture syncs. Leave the
+Activity Log unchanged only for verified public architecture maintenance
+under step 11. Failed validation, required logging or persistence blocks completion.
 
 ## Layer boundaries
 

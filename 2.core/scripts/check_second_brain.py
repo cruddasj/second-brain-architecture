@@ -323,7 +323,7 @@ def transaction_value(value: str) -> str | None:
     return (match.group(1) or match.group(2)) if match else None
 
 
-def check_transactions(errors: list[str], markdown_files: list[Path]) -> None:
+def check_transactions(errors: list[str], markdown_files: list[Path], *, public_scaffold: bool = False) -> None:
     """Join live structured entries to one complete Activity Log H2 entry."""
     references: dict[str, list[tuple[str, int]]] = {}
     roots = ("knowledge", "memory", "sources/notes", "themes", "system")
@@ -346,7 +346,10 @@ def check_transactions(errors: list[str], markdown_files: list[Path]) -> None:
 
     entries: dict[str, list[tuple[int, dict[str, list[str]]]]] = {}
     log_text = log_path.read_text(encoding="utf-8") if log_path.is_file() else ""
-    for section in record_text.sections(log_text)[1:]:
+    log_entries = record_text.sections(log_text)[1:]
+    if public_scaffold and log_entries:
+        errors.append("Public scaffold Activity Log must contain no entries")
+    for section in log_entries:
         fields: dict[str, list[str]] = {}
         clean = "".join(record_text.visible_lines(section['text']))
         for field, value in re.findall(r"^- (Transaction|Affected paths|Paths|Commit):[ \t]*([^\n]*)$", clean, re.MULTILINE):
@@ -1050,7 +1053,9 @@ class Healthcheck:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--strict-orphans', action='store_true', help='Fail on isolated live notes (warnings by default)')
-    parser.add_argument('--healthcheck', action='store_true', help='Report read-only local setup and health checks (exit 2 for warnings/unknowns)')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--public-scaffold', action='store_true', help='Also require an entry-free public Activity Log')
+    mode.add_argument('--healthcheck', action='store_true', help='Report read-only local setup and health checks (exit 2 for warnings/unknowns)')
     args = parser.parse_args(argv)
     if args.healthcheck:
         return Healthcheck(ROOT, strict_orphans=args.strict_orphans).run()
@@ -1101,7 +1106,7 @@ def main(argv: list[str] | None = None) -> int:
     link_index = make_link_index(markdown_files)
     check_theme_link_reciprocity(errors, markdown_files)
     check_record_links(errors, markdown_files)
-    check_transactions(errors, markdown_files)
+    check_transactions(errors, markdown_files, public_scaffold=args.public_scaffold)
     index_text = INDEX.read_text(encoding="utf-8") if INDEX.exists() else ""
 
     for path in markdown_files:

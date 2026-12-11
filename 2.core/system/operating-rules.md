@@ -64,8 +64,18 @@ If the invoking system retains reports, it may surface the pending decision for 
 8. Update reciprocal direct-record links under `## Related records` in the same transaction when authorised and clear, following the [record relationship policy](record-relationship-policy.md).
 9. Update reciprocal theme links in the same transaction when authorised and clear.
 10. Update `2.core/index.md` only for a new, moved, renamed or repurposed page or theme.
-11. Prepend one entry to `2.core/system/activity-log.md` using the same transaction UUID.
-    For a routine prepend, the destination read immediately before editing can use
+11. **Choose the Activity Log rule by destination.**
+    - **Public architecture maintenance only.** When the hosting Plugin confirms
+      the target is the original public distribution, leave
+      `2.core/system/activity-log.md` unchanged, including its date. Use the
+      commit and any pull request for history. Continue with steps 12–14,
+      adding `--public-scaffold` to the validation command.
+    - **All instances.** Prepend one entry using the transaction UUID, including
+      for architecture changes and upstream syncs. This is the default even
+      before setup. A copied baseline, an empty log or public visibility alone
+      never qualifies for the exception.
+
+    For routine instance updates, you can read the log immediately before editing with
     `python 2.core/scripts/activity_context.py <verified-commit> <transaction-uuid>`.
     It reads the whole log, compares it with the verified canonical commit,
     checks for UUID reuse and shows the introduction and newest entry.
