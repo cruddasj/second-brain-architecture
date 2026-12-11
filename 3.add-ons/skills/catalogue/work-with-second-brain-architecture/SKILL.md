@@ -1,28 +1,29 @@
 ---
 name: work-with-second-brain-architecture
-description: Work safely and consistently with a repository that uses the portable Second Brain architecture.
+description: Use for knowledge retrieval, saves, corrections and architecture changes in a Second Brain repository.
 ---
 
-# Work with the Second Brain architecture
+# Work with a Second Brain
 
-Use this skill to read, maintain or extend a repository built with this architecture. The repository owns operating semantics; this skill locates them.
+Default to read-only. Writing, installing, adopting or publishing requires separate authority.
 
-## Start
+## Choose the workflow
 
-1. Read the target repository's `AGENTS.md` and follow it to `2.core/CONTRACT.md`.
-2. Select the contract's task-context route. Load only the applicable sections and required references. Follow its version checks when reusing instructions already in context.
-3. Before using an integration, read its Plugin `AGENTS.md` and `README.md`. Use only capabilities available in the current environment and documented by that Plugin.
-4. For changes under `1.plugins/` or `3.add-ons/`, read the relevant layer entry point and contract. For skill authoring, also read `3.add-ons/skills/CONTRACT.md`.
-5. For publishing or exporting, load `2.core/system/public-release-policy.md` before preparing the public artefact.
+1. Resolve paths from the target repository root. Follow `AGENTS.md` to `2.core/CONTRACT.md`. Read through **Common tasks**.
+2. Apply **Task context** version checks before reuse. Combine all matching routes and references. Read required sections or full files if necessary. Recheck routes when scope changes.
 
-Paths above are relative to the target repository, not to an installed copy of this skill. If the repository or required context is unavailable, obtain it through the authorised integration or ask for the missing material. Do not reconstruct policies from memory.
+- **What did we decide?** Follow **Read workflow** at one verified canonical revision. Report qualifications and evidence gaps.
+- **Save this decision.** Combine **Write context**, **Knowledge save context** and the decision route under **Specialist tasks**.
+- **Improve an Add-on.** Combine write, architecture and Add-on routes. Leave personal knowledge unloaded.
 
-## Capability checks
+## Access and guidance
 
-A connected repository, local checkout and conversation-only adapter expose different capabilities. Confirm the current adapter can supply the required files, validation and persistence evidence. Missing, stale or truncated context blocks the affected operation until resolved.
+- For integrations, follow `1.plugins/AGENTS.md`. Resolve the Plugin via `1.plugins/plugin-registry.json`. Read its `AGENTS.md` and `README.md`. Use only available, documented capabilities. Resolve resource IDs through the Plugin, never from chat.
+- For Plugin or Add-on changes, follow layer and component entry points and contracts. Include `3.add-ons/skills/CONTRACT.md` for skills.
+- Before publishing or exporting, read `2.core/system/public-release-policy.md`.
 
-Resolve optional Plugin identities through `1.plugins/plugin-registry.json`; the selected Plugin owns provider-specific setup and resource lookup. Do not invent source identifiers from temporary conversation context.
+For missing, stale or truncated context, pause affected work. Retrieve it through authorised access or ask for it. Never guess policy.
 
-## Completion
+## Authorised changes
 
-For an authorised change, follow Core's save workflow, validation and source-control route. Report only the state supported by evidence, including whether the change is proposed or canonical. This skill does not grant save, installation, adoption or publication authority.
+Before editing, apply the **Save gate** and check access to validation and commit evidence. Follow **Authorised write outcome** for logging by destination, validation and persistence. Use **Save confirmation format** in `2.core/system/operating-rules.md` for every attempted save. Distinguish proposals from verified canonical commits.
