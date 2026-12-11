@@ -1,7 +1,7 @@
 ---
 title: Operating rules
 type: system
-updated: 2026-09-05
+updated: 2026-12-11
 ---
 
 # Operating rules
@@ -65,6 +65,13 @@ If the invoking system retains reports, it may surface the pending decision for 
 9. Update reciprocal theme links in the same transaction when authorised and clear.
 10. Update `2.core/index.md` only for a new, moved, renamed or repurposed page or theme.
 11. Prepend one entry to `2.core/system/activity-log.md` using the same transaction UUID.
+    For a routine prepend, the destination read immediately before editing can use
+    `python 2.core/scripts/activity_context.py <verified-commit> <transaction-uuid>`.
+    It reads the whole log, compares it with the verified canonical commit,
+    checks for UUID reuse and shows the introduction and newest entry.
+    Preserve all earlier entries. Read the full file yourself if the tool is
+    unavailable or prior history matters, including for sync, reversal or release
+    checks. Resolve any errors or differences before editing.
 12. Run `python 2.core/scripts/check_second_brain.py` and inspect the complete diff.
 13. Persist one focused change using the source-control policy.
 14. Return the save confirmation as the final step of the transaction. The write is not complete from the user's perspective until this receipt has been returned.
