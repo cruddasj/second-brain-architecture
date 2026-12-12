@@ -484,7 +484,7 @@ body:has(.brain-shell) { overflow: hidden; }
   margin-top: 24px;
   font-weight: 600;
 }
-.palette-setting select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+.palette-setting select { width: min(12rem, 100%); min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; }
 .graph-workspace { box-shadow: 0 4px 12px rgb(0 0 0 / 28%); }
 
 .token-reminder { display: grid; gap: 8px; margin-top: 16px; }
