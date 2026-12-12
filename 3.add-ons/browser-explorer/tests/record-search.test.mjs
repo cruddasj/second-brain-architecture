@@ -80,7 +80,7 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(origin + "/connection/");
+  await page.goto(origin + "/settings/");
   const files = [{ path: firstPath, content: markdown }, { path: secondPath, content: "# Another guide\n\nA dog in another file." }];
   await seed(page, files);
   await page.goto(origin + "/record/?file=" + firstPath);
@@ -177,7 +177,7 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
   t.after(() => fallback.close());
   await fallback.addInitScript(() => { window.Highlight = undefined; });
   const fallbackPage = await fallback.newPage();
-  await fallbackPage.goto(origin + "/connection/");
+  await fallbackPage.goto(origin + "/settings/");
   await seed(fallbackPage, files);
   await fallbackPage.goto(origin + "/record/?file=" + firstPath);
   await fallbackPage.getByRole("searchbox", { name: "Search within this file" }).fill("dog");

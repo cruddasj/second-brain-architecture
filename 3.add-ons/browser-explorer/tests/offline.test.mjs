@@ -52,6 +52,6 @@ test("service worker caches only the shell and serves every record query from th
  assert.equal(await dispatch("https://other.test/private"), undefined);
  assert.equal(await dispatch("https://example.test/brain-data.json"), undefined);
  assert.equal(await dispatch("https://example.test" + appPath("/record/?file=private.md"), "navigate"), "cached:" + appPath("/record/index.html"));
- assert.equal(await dispatch("https://example.test" + appPath("/connection/"), "navigate"), "cached:" + appPath("/connection/index.html"));
+ assert.equal(await dispatch("https://example.test" + appPath("/settings/"), "navigate"), "cached:" + appPath("/settings/index.html"));
  assert.equal(await dispatch("https://example.test" + appPath("/markdown/"), "navigate"), "cached:" + appPath("/markdown/index.html"));
 });

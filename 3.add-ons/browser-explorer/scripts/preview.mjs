@@ -20,4 +20,4 @@ http.createServer(async (request, response) => {
     response.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
     response.end(request.method === "HEAD" ? undefined : content);
   } catch { response.writeHead(404).end("Not found"); }
-}).listen(port, "127.0.0.1", () => console.log(`Open http://localhost:${port}${basePath}/connection/ to test setup and installation.`));
+}).listen(port, "127.0.0.1", () => console.log(`Open http://localhost:${port}${basePath}/settings/ to test setup and installation.`));

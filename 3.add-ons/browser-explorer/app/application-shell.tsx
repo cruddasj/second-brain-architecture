@@ -10,7 +10,7 @@ export default function ApplicationShell({ children }: { children: ReactNode }) 
   const destinations = [
     { href: "/", label: "Knowledge graph", icon: "fa-diagram-project", short: "Graph", active: pathname === "/" },
     { href: "/markdown", label: "Markdown reader", icon: "fa-book-open", short: "Reader", active: pathname === "/markdown" || pathname === "/record" },
-    { href: "/connection", label: "Settings", icon: "fa-gear", short: "Settings", active: pathname === "/connection" },
+    { href: "/settings", label: "Settings", icon: "fa-gear", short: "Settings", active: pathname === "/settings" },
   ];
   return <main className={`brain-shell ${navigationOpen ? "navigation-expanded" : "navigation-collapsed"}`}>
     <aside className="navigation-panel" aria-label="Application navigation">

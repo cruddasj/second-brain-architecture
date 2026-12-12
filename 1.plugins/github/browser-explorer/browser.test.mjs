@@ -44,7 +44,7 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
       headers: expires ? { "GitHub-Authentication-Token-Expiration": expires, "Access-Control-Expose-Headers": "GitHub-Authentication-Token-Expiration" } : {},
       body: JSON.stringify(body) });
   });
-  await page.goto(origin + "/connection");
+  await page.goto(origin + "/settings");
   await page.getByRole("button", { name: "Connect and sync" }).waitFor();
   const manifest = await (await fetch(origin + "/manifest.webmanifest")).json();
   assert.equal(manifest.display, "standalone");
@@ -211,13 +211,13 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   }
   await page.setViewportSize({ width: 1280, height: 844 });
 
-  await page.goto(origin + "/connection");
+  await page.goto(origin + "/settings");
   revision = 2;
   await page.getByRole("button", { name: "Refresh content" }).click();
   await page.getByText(/Synced 3 Markdown files/).waitFor();
   await page.goto(origin + "/record?file=2.core%2Fknowledge%2Fremote-only.md");
   await page.getByText("Remote revision 2", { exact: true }).waitFor();
-  await page.goto(origin + "/connection");
+  await page.goto(origin + "/settings");
   failure = true;
   await page.getByRole("button", { name: "Refresh content" }).click();
   await action("Replace token").waitFor();
@@ -233,7 +233,7 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   assert.equal(calls, beforeOffline);
   assert.deepEqual(errors, []);
   await context.setOffline(false);
-  await page.goto(origin + "/connection");
+  await page.goto(origin + "/settings");
   failure = false;
   expires = "2020-01-02 03:04:05 UTC";
   await action("Replace token").click();
@@ -279,7 +279,7 @@ test("development clearly uses local Markdown and skips token setup", async t =>
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.goto(origin + "/connection");
+  await page.goto(origin + "/settings");
   await page.getByRole("heading", { name: "Development mode - using your local content" }).waitFor();
   assert.equal(await page.locator('input[type="password"]').count(), 0);
   const data = await (await fetch(origin + "/brain-data.json")).json();
@@ -309,7 +309,7 @@ test("installed shell updates preserve device data and recover from failed downl
       if (failDownload && file === "favicon.svg") { response.writeHead(503).end(); return; }
       let body = await readFile(target);
       if (file === "sw.js") body = Buffer.from(body.toString().replace('const CACHE = PREFIX + "', `const CACHE = PREFIX + "test-v${version}-`));
-      if (file === "connection/index.html") body = Buffer.from(body.toString().replace("</head>", `<meta name="app-update-fixture" content="${version}"></head>`));
+      if (file === "settings/index.html") body = Buffer.from(body.toString().replace("</head>", `<meta name="app-update-fixture" content="${version}"></head>`));
       const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
       response.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
       response.end(body);
@@ -323,7 +323,7 @@ test("installed shell updates preserve device data and recover from failed downl
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
   const page = await context.newPage();
-  await page.goto(origin + "/connection/");
+  await page.goto(origin + "/settings/");
   await page.getByRole("heading", { name: "Update Second Brain Explorer" }).waitFor();
   assert.equal(await page.locator('meta[name="app-update-fixture"]').getAttribute("content"), "1");
   assert.equal(await page.getByRole("heading", { name: "Install Second Brain Explorer" }).count(), 0);

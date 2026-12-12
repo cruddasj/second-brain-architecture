@@ -92,7 +92,7 @@ Run all npm commands below from the `3.add-ons/browser-explorer/` directory.
 
 ## Local use
 
-The `/connection` page shares the explorer's navigation, full-width reader card and styling. Development mode clearly identifies the local checkout as the source and skips connection setup. Restart development to rebuild the snapshot after editing Markdown.
+The `/settings` page shares the explorer's navigation, full-width reader card and styling. Development mode clearly identifies the local checkout as the source and skips connection setup. Restart development to rebuild the snapshot after editing Markdown.
 
 ```bash
 npm ci
@@ -165,7 +165,7 @@ npm run build
 npm run preview
 ```
 
-Open `http://localhost:4173/connection`. Production preview enables connection setup even on localhost; only development mode bypasses it. The preview is a static-file server, not a sync API. The build exports this application to `out/`, without local or demo repository data. Do not serve the repository root or development `public/` folder.
+Open `http://localhost:4173/settings`. Production preview enables connection setup even on localhost; only development mode bypasses it. The preview is a static-file server, not a sync API. The build exports this application to `out/`, without local or demo repository data. Do not serve the repository root or development `public/` folder.
 
 An optional adapter, selected by Plugin UUID `befe7498-69c4-4f09-913d-9b36830a9882` through the plugin registry, supplies retrieval and provider-specific setup guidance. It is not a separate application. Without it, local browsing still works. No credential is built into the app.
 

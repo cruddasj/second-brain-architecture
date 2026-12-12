@@ -56,11 +56,12 @@ test("Amber is applied before the application bundles load", async (t) => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ serviceWorkers: "block" });
   await page.goto(origin + "/connection/");
+  await page.waitForURL(origin + "/settings/");
   await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
   await page.getByLabel("Colour palette").selectOption("Amber");
   await expect(page.locator("html")).toHaveAttribute("data-palette", "Amber");
   await page.route("**/*.js*", route => route.abort());
-  for (const path of ["/markdown/", "/", "/connection/"]) {
+  for (const path of ["/markdown/", "/", "/settings/"]) {
     await page.goto(origin + path);
     assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(27, 17, 10)");
   }
@@ -69,7 +70,7 @@ test("Amber is applied before the application bundles load", async (t) => {
 test("dark palettes persist across views and the saved repository has a status dot", async (t) => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
-  await page.goto(origin + "/connection/");
+  await page.goto(origin + "/settings/");
   const picker = page.getByLabel("Colour palette");
   await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
   await expect(page.locator(".connected-repository")).toHaveCount(0);
@@ -100,7 +101,7 @@ test("existing graph and reader controls search saved bodies, refresh the cache 
   const workers = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("worker", (worker) => workers.push(worker.url()));
-  await page.goto(origin + "/connection/");
+  await page.goto(origin + "/settings/");
   const initial = snapshot([
     file("2.core/knowledge/examples/test.md", `# Sample record\n\n${"An ordinary sentence. ".repeat(30)}\nA golden dog visits cafés.\n\n~~~js\nconst unique_code = '<retained>';\n~~~`),
     file("2.core/knowledge/other/second.md", "# Another record\n\nZebras live here."),
@@ -166,7 +167,7 @@ test("existing graph and reader controls search saved bodies, refresh the cache 
   await readerSearch.fill("replacementwrod");
   await expect(page.getByRole("link", { name: /Sample record/ })).toBeVisible();
   await context.setOffline(false);
-  await page.goto(origin + "/connection/");
+  await page.goto(origin + "/settings/");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Disconnect and clear device copy", exact: true }).click();
   await expect(page.getByText("Connection and downloaded content removed from this browser.")).toBeVisible();

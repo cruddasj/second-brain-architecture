@@ -19,7 +19,7 @@ See GitHub's [custom workflow documentation](https://docs.github.com/en/pages/ge
 
 ## Build and verification
 
-From `3.add-ons/browser-explorer`, run `npm ci`, then `NEXT_PUBLIC_BASE_PATH=/REPOSITORY npm test` and `NEXT_PUBLIC_BASE_PATH=/REPOSITORY npm run preview`. Open `/REPOSITORY/connection/` on the preview server. Use the same path for build, tests and preview.
+From `3.add-ons/browser-explorer`, run `npm ci`, then `NEXT_PUBLIC_BASE_PATH=/REPOSITORY npm test` and `NEXT_PUBLIC_BASE_PATH=/REPOSITORY npm run preview`. Open `/REPOSITORY/settings/` on the preview server. Use the same path for build, tests and preview.
 
 The production export starts empty. Each visitor supplies their own repository and token at runtime. Downloads go directly to GitHub and stay in that visitor's browser; they are not added to Pages or the public repository. Device storage and service-worker caches use the application path as a namespace, but browser storage is still accessible to other scripts on the same origin. Path namespacing is not a security boundary.
 

@@ -33,7 +33,7 @@ test("contents navigation selects short final sections and resumes tracking read
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.goto(origin + "/connection/");
+  await page.goto(origin + "/settings/");
   const short = "# Guide\n\n## Purpose\n\nShort introduction.\n\n## Key questions\n\nA question.\n\n## Review prompts\n\n" + "- Review this decision.\n".repeat(5) + "\n## Records\n\nNo records saved.";
   const long = "# Long guide\n\n## First\n\n" + "A paragraph of ordinary text.\n\n".repeat(40) + "## Middle\n\n" + "Another paragraph.\n\n".repeat(40) + "## Last\n\nThe end.";
   await seed(page, [{ path: "short.md", sha: "short", content: short }, { path: "long.md", sha: "long", content: long }]);
