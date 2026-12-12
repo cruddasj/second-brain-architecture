@@ -88,9 +88,10 @@ selects the [public release check](../../2.core/system/public-release-policy.md)
 only for that exact repository while public.
 
 In that repository the [root workflow](../../.github/workflows/architecture-sync.yml) invokes the
-[baseline updater](scripts/update-architecture-sync.cjs) after a pull request is
-merged into `main`, recording its full `merge_commit_sha` in a separate bot
-commit. This is the public distribution revision, not proof of a private sync.
+[baseline updater](scripts/update-architecture-sync.cjs) on pushes to `main`. It looks up the
+pull requests associated with the pushed commit and records the SHA in a separate
+bot commit only when it matches a merged PR targeting this repository’s `main`.
+Direct pushes without a matching merge leave the baseline unchanged. This is the public distribution revision, not proof of a private sync.
 The bot commit cannot contain its own SHA. A copy made at that bot commit may
 retain the recorded preceding merge as its architecture baseline; for other
 revisions, use the exact revision copied as described in setup.
@@ -98,7 +99,7 @@ revisions, use the exact revision copied as described in setup.
 The workflow is restricted to that exact public repository and uses only code
 from `main`, including for merged fork pull requests. It skips closed unmerged
 PRs, repeated events and older merges, retries file-update conflicts, and changes
-only the baseline file. It uses `GITHUB_TOKEN` with job-scoped `contents: write`;
+only the baseline file. It uses `GITHUB_TOKEN` with job-scoped `contents: write` and `pull-requests: read`;
 no extra secret is required. Bot writes do not trigger another workflow run.
 Repository rules must permit this bot update to `main`; permission or protection
 failures appear in the Actions run and leave the baseline unchanged. This
