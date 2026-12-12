@@ -12,21 +12,24 @@ export const themePalette = [
 ];
 const unthemedColour = "#f4f1ef";
 
-// Layer a small, slightly off-centre light over the existing theme fills.
-// The wide, transparent falloff leaves multi-theme segments visible.
+// The texture spans three node diameters. Keep the coloured glow outside
+// the fill so only a faint, centred highlight falls on the theme segments.
 function nodeLight(colour: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="-150 -150 300 300">
-    <radialGradient id="glow" fx=".49" fy=".48">
-      <stop stop-color="white"/>
-      <stop offset=".08" stop-color="white" stop-opacity=".97"/>
-      <stop offset=".21" stop-color="white" stop-opacity=".3"/>
-      <stop offset=".32" stop-color="${colour}" stop-opacity=".45"/>
+    <radialGradient id="highlight" cx="50%" cy="50%">
+      <stop stop-color="white" stop-opacity=".1"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%">
+      <stop offset=".333" stop-color="${colour}" stop-opacity="0"/>
+      <stop offset=".34" stop-color="${colour}" stop-opacity=".42"/>
       <stop offset=".39" stop-color="${colour}" stop-opacity=".37"/>
       <stop offset=".55" stop-color="${colour}" stop-opacity=".18"/>
       <stop offset=".8" stop-color="${colour}" stop-opacity=".04"/>
       <stop offset="1" stop-color="${colour}" stop-opacity="0"/>
     </radialGradient>
     <circle r="150" fill="url(#glow)"/>
+    <circle r="50" fill="url(#highlight)"/>
   </svg>`;
   return "data:image/svg+xml;base64," + btoa(svg);
 }

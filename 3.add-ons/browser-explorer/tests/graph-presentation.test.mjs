@@ -125,6 +125,9 @@ test("graph styles preserve the cascade and provide independent renderer configu
     const image = style(`node.themed[themeColour = "${colour}"]`)["background-image"];
     const svg = atob(image.split(",")[1]);
     assert.ok(svg.includes(`stop-color="${colour}"`));
+    // SVG focal points default to the gradient centre.
+    assert.doesNotMatch(svg, /\bf[xy]=/);
+    assert.equal(svg.match(/cx="50%" cy="50%"/g)?.length, 2);
   }
   assert.equal(style("node")["background-image-containment"], "over");
   assert.equal(style("node")["text-outline-color"], "#1b110a");
