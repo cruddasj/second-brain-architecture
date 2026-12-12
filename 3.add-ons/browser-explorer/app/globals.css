@@ -500,3 +500,7 @@ body:has(.brain-shell) { overflow: hidden; }
   cursor: pointer;
 }
 .disconnect-action { margin-bottom: 20px; }
+
+@media (max-width: 680px) {
+  .palette-setting select, .disconnect-action { width: 100%; }
+}

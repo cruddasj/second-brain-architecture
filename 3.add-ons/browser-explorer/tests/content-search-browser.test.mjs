@@ -86,6 +86,17 @@ test("dark palettes persist across views and the saved repository has a status d
   await expect(picker).toHaveValue("Green");
   const status = page.locator(".connected-repository");
   await expect(status).toContainText("example/notes");
+  for (const width of [320, 390, 680]) {
+    await page.setViewportSize({ width, height: 800 });
+    const card = await page.locator(".palette-setting").boundingBox();
+    const select = await picker.boundingBox();
+    const disconnect = await page.locator(".disconnect-action").boundingBox();
+    const padding = await page.locator(".palette-setting").evaluate(el => parseFloat(getComputedStyle(el).paddingLeft));
+    assert.equal(select.x, card.x + padding);
+    assert.equal(select.width, card.width - 2 * padding);
+    assert.equal(disconnect.x, card.x);
+    assert.equal(disconnect.width, card.width);
+  }
   assert.equal(await status.evaluate(el => getComputedStyle(el, "::before").backgroundColor), "rgb(112, 223, 184)");
   await page.goto(origin + "/");
   await expect(page.locator("html")).toHaveAttribute("data-palette", "Green");
