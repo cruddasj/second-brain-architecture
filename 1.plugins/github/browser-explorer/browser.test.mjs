@@ -110,7 +110,7 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   assert.equal(await information.getAttribute("aria-pressed"), "false");
   assert.equal(await information.locator("i").evaluate(el => getComputedStyle(el).animationName), "node-action-pulse");
   const menuIcons = await page.locator(".navigation-icon").evaluateAll(icons => icons.map(el => getComputedStyle(el).fontSize));
-  assert.equal(new Set(menuIcons).size, 1, "Mobile connection arrows match the other menu icon sizes");
+  assert.equal(new Set(menuIcons).size, 1, "Mobile settings cog matches the other menu icon sizes");
   assert.equal(await page.getByRole("button", { name: "Node details", exact: true }).count(), 0);
   assert.equal(await page.getByRole("button", { name: "Back to graph", exact: true }).count(), 0);
   await page.getByRole("button", { name: "Focus on neighbours", exact: true }).click();
@@ -192,8 +192,9 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   // height between documents. The content and menu must share one boundary.
   for (const height of [780, 700, 844]) {
     await page.setViewportSize({ width: 360, height });
-    for (const name of ["Markdown reader", "Repository sync", "Knowledge graph"]) {
+    for (const name of ["Markdown reader", "Settings", "Knowledge graph"]) {
       await page.getByRole("navigation", { name: "Explorer destinations" }).getByRole("link", { name, exact: true }).click();
+      if (name === "Settings") await page.getByRole("heading", { name, exact: true }).waitFor();
       await page.locator(".workspace-pane > *").first().waitFor();
       await page.waitForTimeout(250);
       const bounds = await page.evaluate(() => {

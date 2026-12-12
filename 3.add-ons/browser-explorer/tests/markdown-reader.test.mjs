@@ -9,7 +9,7 @@ test("shared shell exposes every destination with pathname-based active semantic
   assert.match(shell, /usePathname\(\)/);
   assert.match(shell, /href: "\/", label: "Knowledge graph"/);
   assert.match(shell, /href: "\/markdown", label: "Markdown reader"/);
-  assert.match(shell, /href: "\/connection", label: "Repository sync", icon: "fa-cloud-arrow-down"/);
+  assert.match(shell, /href: "\/connection", label: "Settings", icon: "fa-gear"/);
   assert.doesNotMatch(shell, /navigation-icon-pair|fa-arrow-up|fa-arrow-down/);
   assert.match(shell, /aria-current=\{item\.active \? "page"/);
   assert.doesNotMatch(shell, /navigation-note|fa-key/);
