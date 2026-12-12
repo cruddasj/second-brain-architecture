@@ -32,6 +32,26 @@ export async function saveState(value) {
   });
 }
 
+// Update only credentials, leaving notes and the search cache intact.
+export async function updateConnection(previous, connection) {
+  const db = await database();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("state", "readwrite");
+    const store = tx.objectStore("state");
+    const request = store.get("current");
+    request.onsuccess = () => {
+      const saved = request.result;
+      if (!saved || saved.connection?.repository !== previous.repository || saved.connection?.token !== previous.token) {
+        tx.abort();
+        return;
+      }
+      store.put({ ...saved, connection }, "current");
+    };
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onabort = () => { db.close(); reject(new Error("Could not update the saved token. Reload and check the connection.")); };
+  });
+}
+
 export function snapshotIdentity(snapshot) {
   return snapshot ? JSON.stringify([snapshot.repositoryId, snapshot.repository, snapshot.branch, snapshot.commit]) : null;
 }

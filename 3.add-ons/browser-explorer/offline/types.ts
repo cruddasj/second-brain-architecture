@@ -3,4 +3,4 @@ export type Snapshot = {
   checkedAt: string; downloadedAt: string;
   files: { path: string; sha: string; content: string }[];
 };
-export type Connection = { repository: string; token?: string };
+export type Connection = { repository: string; token?: string; expiresAt?: string; reminder?: string; rejected?: boolean };

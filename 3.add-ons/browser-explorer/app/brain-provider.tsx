@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { storageScope } from "../offline/paths.mjs";
 import { downloadSnapshot } from "repository-adapter";
 import { buildBrainData } from "../offline/snapshot.mjs";
-import { readState, saveState } from "../offline/storage.mjs";
+import { readState, saveState, updateConnection } from "../offline/storage.mjs";
 import type { Snapshot, Connection } from "../offline/types";
 import type { BrainData } from "./brain-data";
 import { brainDataPath } from "./data-source";
@@ -30,6 +30,7 @@ type BrainContextValue = SavedBrainState & {
   message: string;
   contentSearch: ContentSearch;
   sync: (repository: string, token: string, remember: boolean) => Promise<void>;
+  manageToken: (action: "clear" | "remind", reminder?: string) => Promise<void>;
   disconnect: () => Promise<void>;
 };
 
@@ -87,7 +88,9 @@ export default function BrainProvider({ children }: { children: ReactNode }) {
     lock.current = true;
     setBusy(true);
     try {
+      let expiresAt: string | undefined;
       const snapshot = await downloadSnapshot({
+        onTokenExpiry: value => { expiresAt = value; },
         repository,
         token,
         previous: state.snapshot,
@@ -95,11 +98,16 @@ export default function BrainProvider({ children }: { children: ReactNode }) {
         signal: AbortSignal.timeout(5 * 60 * 1000),
       });
       const indexed = buildBrainData(snapshot.files) as BrainData;
+      const previous = state.connection?.token === token.trim() ? state.connection : null;
+      const expiry = expiresAt || previous?.expiresAt;
       const next = {
         snapshot,
         connection: {
           repository: snapshot.repository,
-          ...(remember ? { token: token.trim() } : {}),
+          ...(remember ? {
+            token: token.trim(),
+            ...(expiry ? { expiresAt: expiry } : { reminder: previous?.reminder }),
+          } : {}),
         },
       };
       await saveState(next);
@@ -107,7 +115,36 @@ export default function BrainProvider({ children }: { children: ReactNode }) {
       setData(indexed);
       setMessage(`Synced ${snapshot.files.length} Markdown files. Last checked ${new Date(snapshot.checkedAt).toLocaleString()}.`);
     } catch (error) {
+      const saved = state.connection;
+      if (saved?.token === token.trim() && (error as { code?: string })?.code === "TOKEN_REJECTED") {
+        const rejected = { repository: saved.repository, rejected: true };
+        try {
+          await updateConnection(saved, rejected);
+          setState({ ...state, connection: rejected });
+        } catch (storageError) {
+          setMessage((storageError as Error).message);
+          return;
+        }
+      }
       setMessage(error instanceof TypeError ? "Could not reach the repository. Your saved content is unchanged." : (error as Error).message);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function manageToken(action: "clear" | "remind", reminder?: string) {
+    const saved = state.connection;
+    if (lock.current || localMode || !saved?.token) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const connection = action === "clear" ? { repository: saved.repository } : { ...saved, reminder };
+      await updateConnection(saved, connection);
+      setState({ ...state, connection });
+      setMessage(action === "clear" ? "Token cleared from this browser. Your notes are still available." : "Reminder updated.");
+    } catch (error) {
+      setMessage((error as Error).message);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -137,7 +174,7 @@ export default function BrainProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <BrainContext.Provider value={{ ...state, data, loading, busy, message, contentSearch, sync, disconnect }}>
+    <BrainContext.Provider value={{ ...state, data, loading, busy, message, contentSearch, sync, manageToken, disconnect }}>
       {children}
     </BrainContext.Provider>
   );

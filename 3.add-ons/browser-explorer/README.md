@@ -9,6 +9,21 @@ Purple is the default. The browser remembers the choice for this installation
 when local storage is available. Graph colours still identify the same groups.
 The green dot marks a saved repository, even when offline.
 
+## Managing a connected repository
+
+**Connection** shows the saved repository and token status. When the service
+provides an expiry time, the explorer displays it in local time. Otherwise,
+set an optional reminder date. This reminder appears on the connection page
+and does not prevent refreshes. Without a saved token, choose **Enter token**
+to refresh once or opt into saving it.
+
+Use **Change token** or, after expiry or rejection, **Replace token**.
+Create a read-only token for the same repository, paste it into the blank
+field and choose **Verify and refresh**. A failed replacement keeps the
+previous connection. Rejected saved credentials are removed. **Clear token**
+removes just the local credential and its reminder. It does not revoke the
+token at the service. Downloaded notes remain readable until disconnected.
+
 ## Use the hosted app
 
 [Open the hosted Second Brain Explorer (external site)](https://cruddasj.github.io/second-brain-architecture/)

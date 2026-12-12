@@ -23,6 +23,7 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   let revision = 1, failure = false, calls = 0;
+  let expires = "2099-01-02 03:04:05 UTC";
   const entries = () => [
     { path: "2.core/CONTRACT.md", content: "# Contract", sha: sha(10) },
     { path: "2.core/index.md", content: "# Index", sha: sha(11) },
@@ -39,7 +40,9 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
     else if (pathname.endsWith("/commits/main")) body = { sha: sha(revision), commit: { tree: { sha: sha(2) } } };
     else if (pathname.includes("/git/trees/")) body = { tree: entries().map(file => ({ ...file, type: "blob", mode: "100644", size: Buffer.byteLength(file.content) })) };
     else { const file = entries().find(file => pathname.endsWith(file.sha)); assert.ok(file); body = { encoding: "base64", content: Buffer.from(file.content).toString("base64"), size: Buffer.byteLength(file.content) }; }
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+    await route.fulfill({ status: 200, contentType: "application/json",
+      headers: expires ? { "GitHub-Authentication-Token-Expiration": expires, "Access-Control-Expose-Headers": "GitHub-Authentication-Token-Expiration" } : {},
+      body: JSON.stringify(body) });
   });
   await page.goto(origin + "/connection");
   await page.getByRole("button", { name: "Connect and sync" }).waitFor();
@@ -73,6 +76,17 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   assert.equal(await remember.getAttribute("aria-pressed"), "true");
   await page.getByRole("button", { name: "Connect and sync" }).click();
   await page.getByRole("heading", { name: "Connected to example/brain" }).waitFor();
+  const action = name => page.getByRole("button", { name, exact: true });
+  const field = page.getByLabel("Paste your token", { exact: true });
+  assert.equal(await field.count(), 0);
+  assert.equal(await page.locator("time").getAttribute("datetime"), "2099-01-02T03:04:05.000Z");
+  await action("Change token").click();
+  assert.equal(await field.inputValue(), "");
+  await field.fill("invalid");
+  await action("Verify and refresh").click();
+  await page.getByText(/Use a fine-grained/).waitFor();
+  await action("Cancel").click();
+  await action("Refresh content").waitFor();
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.goto(origin + "/markdown");
   await page.getByLabel("Search Markdown files").fill("Remote-only");
@@ -205,7 +219,8 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   await page.goto(origin + "/connection");
   failure = true;
   await page.getByRole("button", { name: "Refresh content" }).click();
-  await page.getByText(/Your token has expired/).waitFor();
+  await action("Replace token").waitFor();
+  assert.equal(await field.count(), 0);
   const beforeOffline = calls;
   await context.setOffline(true);
   await page.goto(origin + "/markdown");
@@ -218,6 +233,30 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   assert.deepEqual(errors, []);
   await context.setOffline(false);
   await page.goto(origin + "/connection");
+  failure = false;
+  expires = "2020-01-02 03:04:05 UTC";
+  await action("Replace token").click();
+  await field.fill("github_pat_fixture_only");
+  await remember.click();
+  await action("Verify and refresh").click();
+  await page.getByText(/Replace your expired token/).waitFor();
+  assert.equal(await action("Refresh content").count(), 0);
+  page.once("dialog", dialog => dialog.accept());
+  await action("Clear token").click();
+  await page.getByText(/No token saved/).waitFor();
+  await page.reload();
+  await action("Enter token").click();
+  assert.equal(await field.inputValue(), "");
+  expires = "";
+  await field.fill("github_pat_fixture_only");
+  await remember.click();
+  await action("Verify and refresh").click();
+  await page.getByText(/Expiry unavailable/).waitFor();
+  await page.getByLabel(/Expiry reminder/).fill("2020-01-01");
+  await page.getByText(/Reminder due/).waitFor();
+  await page.reload();
+  await page.getByText(/Reminder due/).waitFor();
+  await action("Refresh content").waitFor();
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Disconnect and clear device copy" }).click();
   await page.getByText("Connection and downloaded content removed from this browser.").waitFor();

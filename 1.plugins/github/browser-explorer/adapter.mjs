@@ -20,7 +20,7 @@ export function tokenSetupURL(repository) {
   return `https://github.com/settings/personal-access-tokens/new?${params}`;
 }
 
-export async function downloadSnapshot({ repository, token, previous, signal, onProgress = (_message) => {}, request = fetch }) {
+export async function downloadSnapshot({ repository, token, previous, signal, onTokenExpiry, onProgress = (_message) => {}, request = fetch }) {
   const name = repositoryName(repository);
   const credential = tokenValue(token);
   async function get(endpoint, accept = "application/vnd.github+json") {
@@ -30,13 +30,19 @@ export async function downloadSnapshot({ repository, token, previous, signal, on
       signal, cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
     });
     if (!response.ok) {
-      if (response.status === 401) throw new Error("Your token has expired or was revoked. Replace it in Connection settings. Your saved content is still available.");
+      if (response.status === 401) throw Object.assign(new Error("Token rejected. It may be invalid, expired or revoked. Enter a new token to sync."), { code: "TOKEN_REJECTED" });
       if (response.status === 404) throw new Error("Repository or file unavailable. Check the repository name and that this token has access to that repository.");
       if (response.status === 403 || response.status === 429) {
         if (response.headers.get("x-ratelimit-remaining") === "0" || response.status === 429 || response.headers.has("retry-after")) throw new Error("GitHub is limiting requests. Wait before trying again; your saved content is unchanged.");
         throw new Error("GitHub denied access. Check Contents: Read-only, repository selection and any organisation approval required for the token.");
       }
       throw new Error(`GitHub could not complete the download (HTTP ${response.status}). Your saved content is unchanged.`);
+    }
+    // Cross-origin requests may hide this header. Never infer expiry from the setup URL.
+    const expiry = response.headers.get("GitHub-Authentication-Token-Expiration");
+    if (expiry && onTokenExpiry) {
+      const time = Date.parse(expiry.replace(" UTC", "Z").replace(" ", "T"));
+      if (Number.isFinite(time)) onTokenExpiry(new Date(time).toISOString());
     }
     return response.json();
   }
