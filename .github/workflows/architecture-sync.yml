@@ -2,8 +2,7 @@
 name: Stamp architecture baseline
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [main]
 
 permissions:
@@ -15,15 +14,16 @@ concurrency:
 
 jobs:
   stamp:
-    if: github.repository == 'cruddasj/second-brain-architecture' && github.event.pull_request.merged == true
+    if: github.repository == 'cruddasj/second-brain-architecture' && github.event.repository.visibility == 'public' && !github.event.deleted
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     steps:
       # Never execute the PR head with this write-capable token.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:

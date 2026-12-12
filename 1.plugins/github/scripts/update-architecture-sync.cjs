@@ -4,12 +4,21 @@ const SHA = /^[0-9a-f]{40}$/;
 
 // Only public upstream merges stamp the distribution; private syncs stay manual.
 module.exports = async ({ github, context, core }) => {
-  const pr = context.payload.pull_request;
   const repository = `${context.repo.owner}/${context.repo.repo}`;
-  if (repository !== UPSTREAM || !pr?.merged || pr.base.ref !== 'main') return;
-  const target = pr.merge_commit_sha;
-  if (!SHA.test(target ?? '')) throw new Error('Missing full merged commit SHA');
+  if (repository !== UPSTREAM || context.eventName !== 'push' || context.ref !== 'refs/heads/main' ||
+      context.payload.repository?.visibility !== 'public' || context.payload.deleted) return;
+  const target = context.sha;
+  if (!SHA.test(target ?? '')) throw new Error('Missing full pushed commit SHA');
   const params = { ...context.repo };
+  const { data: pulls } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+    ...params, commit_sha: target,
+  });
+  const pr = pulls.find(item => item.merged_at && item.base.ref === 'main' &&
+    item.base.repo.full_name === UPSTREAM && item.merge_commit_sha === target);
+  if (!pr) {
+    core.info('No matching merged pull request for this push. Skipping baseline update.');
+    return;
+  }
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const { data: file } = await github.rest.repos.getContent({

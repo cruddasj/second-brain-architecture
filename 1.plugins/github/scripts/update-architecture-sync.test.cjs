@@ -10,9 +10,14 @@ function fixture({ previous = null, status = 'behind', repository = 'cruddasj/se
   const writes = [];
   let reads = 0;
   const args = {
-    context: { repo: { owner, repo }, payload: { pull_request: { merged, base: { ref }, merge_commit_sha: target, number: 64 } } },
+    context: { repo: { owner, repo }, eventName: 'push', ref: 'refs/heads/main', sha: target, payload: { repository: { visibility: 'public' } } },
     core: { info() {} },
     github: { rest: { repos: {
+      async listPullRequestsAssociatedWithCommit(input) {
+        assert.deepEqual(input, { owner, repo, commit_sha: target });
+        return { data: [{ merged_at: merged ? '2026-01-01T00:00:00Z' : null,
+          base: { ref, repo: { full_name: repository } }, merge_commit_sha: target, number: 64 }] };
+      },
       async getContent(input) {
         assert.equal(input.ref, 'main');
         reads++;
@@ -97,17 +102,38 @@ test('a conflict retry skips a merge superseded by a newer baseline', async () =
   assert.equal(f.reads(), 2);
 });
 
-test('conflicts are bounded and missing merge SHA or changed upstream fails closed', async () => {
+test('conflicts are bounded and missing push SHA or changed upstream fails closed', async () => {
   const f = fixture();
   f.args.github.rest.repos.createOrUpdateFileContents = async () => { throw Object.assign(new Error('Conflict'), { status: 409 }); };
   await assert.rejects(update(f.args), /Conflict/);
   assert.equal(f.reads(), 5);
   const missing = fixture();
-  missing.args.context.payload.pull_request.merge_commit_sha = null;
+  missing.args.context.sha = null;
   await assert.rejects(update(missing.args), /Missing/);
   assert.equal(missing.reads(), 0);
   const changed = fixture();
   changed.args.github.rest.repos.getContent = async () => ({ data: { content: Buffer.from(JSON.stringify({ upstream_repository: 'example/other', last_synced_commit: null })).toString('base64') } });
   await assert.rejects(update(changed.args), /Unexpected/);
   assert.equal(changed.writes.length, 0);
+});
+
+test('direct pushes and unrelated merges leave the baseline untouched', async () => {
+  const f = fixture();
+  const repos = f.args.github.rest.repos;
+  const { data: [pr] } = await repos.listPullRequestsAssociatedWithCommit({ ...f.args.context.repo, commit_sha: target });
+  for (const data of [[], [{ ...pr, merge_commit_sha: old }], [{ ...pr, base: { ref: 'main', repo: { full_name: 'example/other' } } }]]) {
+    repos.listPullRequestsAssociatedWithCommit = async () => ({ data });
+    await update(f.args);
+  }
+  assert.equal(f.reads(), 0);
+  assert.equal(f.writes.length, 0);
+});
+
+test('ignores other events, private repositories and branch deletion before API access', async () => {
+  for (const override of [{ eventName: 'pull_request' }, { ref: 'refs/heads/topic' },
+    { payload: { repository: { visibility: 'private' } } },
+    { payload: { repository: { visibility: 'public' }, deleted: true } }]) {
+    const { args } = fixture();
+    await update({ ...args, github: null, context: { ...args.context, ...override } });
+  }
 });
