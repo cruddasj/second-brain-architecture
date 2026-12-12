@@ -38,13 +38,17 @@ export default function KnowledgeGraph({
   const [automaticMobileDetails, setAutomaticMobileDetails] = useState(false);
   const [selectionVersion, setSelectionVersion] = useState(0);
   const [detailOpen, setDetailOpen] = useState(true);
-  const selectNode = useCallback((id: string) => {
+  const [localOnly, setLocalOnly] = useState(false);
+  const selectNode = useCallback((id: string | null) => {
     setSelectedId(id);
+    if (!id) {
+      setLocalOnly(false);
+      return;
+    }
     setDetailOpen(true);
     setSelectionVersion((version) => version + 1);
   }, []);
   const [collection, setCollection] = useState("all");
-  const [localOnly, setLocalOnly] = useState(false);
   const initializeLegend = useCallback((legend: HTMLDetailsElement | null) => {
     if (legend) legend.open = !window.matchMedia("(max-width: 680px)").matches;
   }, []);
@@ -127,13 +131,15 @@ export default function KnowledgeGraph({
     [localOnly, neighbours, selectedId, visibleIds],
   );
 
-  const { containerRef, cyRef, arrangeGraph, zoomBy, fitGraph, keyboardMove } =
+  const { containerRef, lightRef, cyRef, arrangeGraph, zoomBy, fitGraph, keyboardMove } =
     useGraphRenderer({
       graph,
       themeColours,
       visibleIds,
       interactiveIds,
       selectedId,
+      selectionVersion,
+      neighbours,
       keyboardFocusId,
       selectNode,
     });
@@ -360,6 +366,9 @@ export default function KnowledgeGraph({
               </>
             )}
           </div>
+          {selectedId && (
+            <canvas ref={lightRef} className="graph-light" aria-hidden="true" />
+          )}
           <div
             ref={containerRef}
             className="cytoscape-graph"
@@ -381,7 +390,8 @@ export default function KnowledgeGraph({
                   onBlur={() => setKeyboardFocusId(null)}
                   onClick={() => selectNode(node.id)}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
+                    if (event.key === "Escape") selectNode(null);
+                    else if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
                       selectNode(node.id);
                     } else if (
@@ -420,7 +430,12 @@ export default function KnowledgeGraph({
             </div>
           )}
           <details className="graph-legend" ref={initializeLegend}>
-            <summary>Legend</summary>
+            <summary>
+              Legend
+              {selected && visibleIds.has(selected.id) && (
+                <span aria-hidden="true">{selected.title}</span>
+              )}
+            </summary>
             <div className="graph-legend-content">
               <span>
                 <i className="legend-record" />

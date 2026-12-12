@@ -113,27 +113,22 @@ test("current graph positions take precedence over saved positions and new-node 
 });
 
 test("graph styles preserve the cascade and provide independent renderer configuration", () => {
-  const styles = graphStyles();
-  assert.deepEqual(
-    styles.map((rule) => rule.selector),
-    [
-      "node",
-      "node.collection",
-      "node.theme",
-      "node.themed",
-      "node",
-      "node.multi-theme",
-      "edge",
-      "edge.reference",
-      "edge.connected",
-      ".selected, .keyboard-focus",
-      ".focus-hidden",
-    ],
+  const styles = graphStyles("#ffca86", "#1b110a");
+  const style = (selector) => styles.find(rule => rule.selector === selector).style;
+  const textures = ["node", "node.collection", "node.theme"].map(
+    selector => style(selector)["background-image"],
   );
-  assert.equal(styles[0].style["background-opacity"], 0.76);
-  assert.equal(styles[4].style["background-opacity"], 1);
-  assert.equal(styles[5].style["pie-7-background-size"], "data(pieSize7)");
-  assert.deepEqual(styles[10].style, { opacity: 0, events: "no" });
+  assert.equal(new Set(textures).size, 3);
+  for (const texture of textures) assert.ok(texture.startsWith("data:image/svg+xml;base64,"));
+  assert.equal(style("node")["background-image-containment"], "over");
+  assert.equal(style("node")["text-outline-color"], "#1b110a");
+  assert.equal(style("node.multi-theme")["pie-7-background-size"], "data(pieSize7)");
+  assert.equal(style("edge.connected")["line-color"], "#ffca86");
+  assert.equal(style(".selected, .keyboard-focus")["underlay-color"], "#ffca86");
+  const selectors = styles.map(rule => rule.selector);
+  assert.ok(selectors.indexOf("edge.dimmed") < selectors.indexOf("edge.connected"));
+  assert.equal(selectors.at(-1), ".focus-hidden");
+  assert.deepEqual(style(".focus-hidden"), { opacity: 0, events: "no" });
   styles[0].style.width = 999;
   assert.equal(graphStyles()[0].style.width, 28);
 });

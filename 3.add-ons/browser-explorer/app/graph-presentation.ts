@@ -12,8 +12,48 @@ export const themePalette = [
 ];
 const unthemedColour = "#f4f1ef";
 
+// Transparent lighting sits above the theme fills (including split pies).
+// The outer half of each texture leaves room for spill light and the orbit.
+function texture(body: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-100 -100 200 200">${body}</svg>`;
+  return "data:image/svg+xml;base64," + btoa(svg);
+}
+
+const sphere = `
+  <radialGradient id="light" cx=".5" cy=".5" r=".5" fx=".28" fy=".2">
+    <stop stop-color="white" stop-opacity=".96"/>
+    <stop offset=".18" stop-color="white" stop-opacity=".45"/>
+    <stop offset=".52" stop-color="white" stop-opacity="0"/>
+    <stop offset=".85" stop-color="#071139" stop-opacity=".65"/>
+    <stop offset=".96" stop-color="#6885cd" stop-opacity=".4"/>
+    <stop offset="1" stop-color="white" stop-opacity=".85"/>
+  </radialGradient>
+  <circle r="50" fill="url(#light)"/>`;
+const recordLight = texture(sphere);
+const collectionLight = texture(`
+  <radialGradient id="halo">
+    <stop offset=".5" stop-color="#b6daff" stop-opacity=".32"/>
+    <stop offset=".72" stop-color="#85aaff" stop-opacity=".09"/>
+    <stop offset="1" stop-color="#85aaff" stop-opacity="0"/>
+  </radialGradient>
+  <circle r="100" fill="url(#halo)"/>
+  <g transform="rotate(-24)" fill="none" stroke="#cde0ff">
+    <path d="M-78 0 A78 18 0 0 1 78 0" stroke-width="2" opacity=".7"/>
+  </g>
+  ${sphere}
+  <g transform="rotate(-24)">
+    <path d="M-78 0 A78 18 0 0 0 78 0" fill="none" stroke="#eef6ff" stroke-width="3"/>
+    <circle cx="69" cy="8" r="4" fill="white"/>
+  </g>`);
+const crystalLight = texture(`
+  <path fill="white" opacity=".62" d="M0 -50 L-50 0 -12 -10Z"/>
+  <path fill="white" opacity=".2" d="M0 -50 L50 0 -12 -10Z"/>
+  <path fill="#071139" opacity=".48" d="M0 50 L50 0 -12 -10Z"/>
+  <path fill="none" stroke="white" stroke-opacity=".6" stroke-width="2" d="M0 -50 L-12 -10 0 50 M-50 0 L-12 -10 50 0"/>
+`);
+
 // Return fresh styles for each renderer, preserving the selector cascade.
-export function graphStyles(): StylesheetJson {
+export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJson {
   return [
     {
       selector: "node",
@@ -22,23 +62,25 @@ export function graphStyles(): StylesheetJson {
         height: 28,
         shape: "ellipse",
         "background-color": unthemedColour,
-        "background-opacity": 0.76,
-        "border-color": "rgba(255,255,255,.7)",
-        "border-width": 1.25,
+        "background-image": recordLight,
+        "background-image-containment": "over",
+        "background-clip": "none",
+        "background-width": "200%",
+        "background-height": "200%",
+        "border-color": "#ffffff",
+        "border-opacity": 0.46,
+        "border-width": 1,
         label: "data(shortLabel)",
-        color: "rgba(255,255,255,.82)",
+        color: "#eeeefb",
         "font-family": 'Roboto, "Segoe UI", Arial, sans-serif',
-        "font-size": 11,
-        "font-weight": 600,
+        "font-size": 13,
+        "font-weight": 400,
         "text-valign": "bottom",
         "text-margin-y": 10,
-        "text-outline-color": "#111416",
-        "text-outline-width": 3,
+        "text-outline-color": canvas,
+        "text-outline-width": 2,
         "text-wrap": "none",
         "overlay-opacity": 0,
-        "transition-property":
-          "opacity, border-color, border-width, underlay-opacity",
-        "transition-duration": 450,
       },
     },
     {
@@ -46,10 +88,11 @@ export function graphStyles(): StylesheetJson {
       style: {
         width: 58,
         height: 58,
-        "background-color": unthemedColour,
-        "border-color": "rgba(255,255,255,.72)",
-        "border-width": 2,
-        "font-size": 12,
+        "background-image": collectionLight,
+        "bounds-expansion": 30,
+        "font-size": 15,
+        "font-weight": 700,
+        "text-margin-y": 14,
       },
     },
     {
@@ -59,24 +102,13 @@ export function graphStyles(): StylesheetJson {
         height: 36,
         shape: "diamond",
         "background-color": "#35b8b4",
-        "border-color": "rgba(255,255,255,.8)",
-        "border-width": 2,
+        "background-image": crystalLight,
+        "font-weight": 700,
       },
     },
     {
       selector: "node.themed",
       style: { "background-color": "data(themeColour)" },
-    },
-    {
-      selector: "node",
-      style: {
-        "background-opacity": 1,
-        "border-width": 0.75,
-        "border-color": "#ffffff",
-        "border-opacity": 0.24,
-        "text-outline-width": 2,
-        "font-weight": 400,
-      },
     },
     {
       selector: "node.multi-theme",
@@ -101,29 +133,35 @@ export function graphStyles(): StylesheetJson {
     {
       selector: "edge",
       style: {
-        width: 1,
+        width: 1.4,
         "curve-style": "straight",
         "line-color": "data(edgeColour)",
-        opacity: 0.32,
-        "transition-property": "opacity",
-        "transition-duration": 250,
+        opacity: 0.52,
       },
     },
     {
       selector: "edge.reference",
-      style: { width: 1.1, opacity: 0.5, "line-style": "dashed" },
+      style: { width: 1.3, opacity: 0.64, "line-style": "dashed" },
     },
-    { selector: "edge.connected", style: { opacity: 0.8, width: 1.5 } },
+    { selector: "edge.dimmed", style: { opacity: 0.14 } },
+    { selector: "node.dimmed", style: { opacity: 0.58 } },
+    {
+      selector: "edge.connected",
+      style: { "line-color": accent, opacity: 0.9, width: 2.2 },
+    },
     {
       selector: ".selected, .keyboard-focus",
       style: {
-        "border-color": "#d9dde0",
+        "border-color": accent,
         "border-opacity": 0.9,
         "border-width": 2,
-        "underlay-color": "#d9dde0",
-        "underlay-opacity": 0.12,
+        "underlay-color": accent,
+        "underlay-opacity": 0.18,
         "underlay-padding": 7,
         "underlay-shape": "ellipse",
+        "font-weight": 700,
+        "z-index": 2,
+        opacity: 1,
       },
     },
     { selector: ".focus-hidden", style: { opacity: 0, events: "no" } },

@@ -15,6 +15,7 @@ async function readGraphSource() {
         "knowledge-graph.tsx",
         "use-graph-renderer.ts",
         "graph-presentation.ts",
+        "graph-light.ts",
         "graph-positions.ts",
         "graph-types.ts",
       ].map((file) =>
@@ -127,7 +128,7 @@ test("saved positions support drag and keyboard movement without an automatic ov
   assert.match(source, /position: existing\[node\.id\] \|\| saved\[node\.id\]/);
   assert.match(
     source,
-    /if \(hasSavedPositions\) cy\.fit\(cy\.nodes\(":visible"\), fitPadding\);\s*else arrangeGraph\(\)/,
+    /if \(hasSavedPositions\) fitNodes\(cy, cy\.nodes\(":visible"\)\);\s*else arrangeGraph\(\)/,
   );
   assert.match(source, /ArrowLeft/);
   assert.match(source, /event\.shiftKey/);
@@ -149,7 +150,7 @@ test("Arrange graph uses a spacious animated cose layout over visible elements",
   );
   assert.match(source, /fit: true/);
   assert.match(source, /aria-label="Arrange graph"\s+title="Arrange graph"/);
-  assert.match(source, /cy\.fit\(visibleNodes, fitPadding\)/);
+  assert.match(source, /fitNodes\(cy, visibleNodes\)/);
 });
 test("Arrange graph is the only automatic layout control and persists stable results", async () => {
   const source = await readGraphSource();
@@ -262,7 +263,7 @@ test("the initial viewport fits visible nodes with room for labels", async () =>
   const source = await readGraphSource();
   assert.match(source, /const fitPadding = 72/);
   assert.match(source, /hasInitialFitRef/);
-  assert.match(source, /cy\.fit\(cy\.nodes\(":visible"\), fitPadding\)/);
+  assert.match(source, /fitNodes\(cy, cy\.nodes\(":visible"\)\)/);
 });
 test("selection opens details while filters and neighbour focus update Cytoscape visibility", async () => {
   const source = await readGraphSource();
@@ -280,7 +281,7 @@ test("selection opens details while filters and neighbour focus update Cytoscape
 test("selected nodes use a pulsing circular halo without a pointer-down box", async () => {
   const source = await readGraphSource();
   assert.match(source, /"underlay-shape": "ellipse"/);
-  assert.match(source, /"underlay-color": "#d9dde0"/);
+  assert.match(source, /"underlay-color": accent/);
   assert.match(source, /"overlay-opacity": 0/);
   assert.match(source, /requestAnimationFrame\(pulse\)/);
   assert.match(source, /prefers-reduced-motion: reduce/);
@@ -300,9 +301,9 @@ test("keyboard node controls expose names, counts, selection, and visible focus"
   assert.match(source, /Enter/);
   assert.match(source, /event\.key === " "/);
 });
-test("Cytoscape styling preserves translucent palettes, node kinds, edge kinds, and theme pies", async () => {
+test("Cytoscape styling preserves theme fills, node kinds, edge kinds, and theme pies", async () => {
   const source = await readGraphSource();
-  assert.match(source, /"background-opacity": 0?\.76/);
+  assert.match(source, /"background-image-containment": "over"/);
   assert.match(source, /pie-1-background-color/);
   assert.match(source, /pie-7-background-size/);
   assert.match(source, /node\.collection/);
@@ -402,7 +403,9 @@ test("detail panel prevents horizontal scrolling and graph legend mirrors node f
     /\.detail-content \{ min-width: 0; overflow-wrap: anywhere/,
   );
   assert.match(css, /\.legend-theme \{[^}]*background: #35b8b4/);
-  assert.match(css, /\.legend-collection \{ background: #f4f1ef/);
+  assert.match(css, /--graph-neutral: #f4f1ef/);
+  assert.match(css, /\.legend-collection \{[^}]*background: var\(--graph-neutral\)/);
+  assert.match(css, /\.legend-collection::after \{[^}]*rotate\(-24deg\)/);
 });
 
 test("panel controls occupy dedicated headers instead of overlapping content", async () => {
