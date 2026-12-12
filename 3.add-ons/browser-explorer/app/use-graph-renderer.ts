@@ -1,8 +1,9 @@
 "use client";
 
-import cytoscape, { type Core, type NodeSingular } from "cytoscape";
+import cytoscape, { type Core, type NodeCollection, type NodeSingular } from "cytoscape";
 import { useCallback, useEffect, useRef } from "react";
 import { createDragPhysics } from "./drag-physics";
+import { lightConnections } from "./graph-light";
 import { bindGraphRotation } from "./graph-rotation";
 import type { GraphData, Point } from "./graph-types";
 import { graphElements, graphStyles } from "./graph-presentation";
@@ -12,14 +13,43 @@ const minZoom = 0.025;
 const maxZoom = 1.6;
 const fitPadding = 72;
 
+function fitNodes(cy: Core, nodes: NodeCollection) {
+  const width = cy.width();
+  const height = cy.height();
+  const stage = cy.container()?.parentElement;
+  const tools = stage?.querySelector<HTMLElement>(".graph-actions");
+  const legend = stage?.querySelector<HTMLElement>(".graph-legend");
+  if (!tools || !legend || !width || !height) return cy.fit(nodes, fitPadding);
+
+  // Reserve the actual toolbar and legend heights, including wrapped themes.
+  // Cap the insets so a short landscape screen still has room for the graph.
+  const top = Math.min(height * 0.36, tools.offsetTop + tools.offsetHeight + 12);
+  const bottom = Math.min(height * 0.3, height - legend.offsetTop + 12);
+  const side = width < height ? 20 : fitPadding;
+  const box = nodes.boundingBox();
+  const zoom = Math.max(
+    minZoom,
+    Math.min(maxZoom, (width - side * 2) / box.w, (height - top - bottom) / box.h),
+  );
+  cy.viewport({
+    zoom,
+    pan: {
+      x: (width - (box.x1 + box.x2) * zoom) / 2,
+      y: (height + top - bottom - (box.y1 + box.y2) * zoom) / 2,
+    },
+  });
+}
+
 type GraphRendererOptions = {
   graph: GraphData;
   themeColours: Map<string, string>;
   visibleIds: Set<string>;
   interactiveIds: Set<string>;
   selectedId: string | null;
+  selectionVersion: number;
+  neighbours: Set<string>;
   keyboardFocusId: string | null;
-  selectNode: (id: string) => void;
+  selectNode: (id: string | null) => void;
 };
 
 // Own the Cytoscape instance, its effects, and saved layout for one graph mount.
@@ -29,10 +59,13 @@ export function useGraphRenderer({
   visibleIds,
   interactiveIds,
   selectedId,
+  selectionVersion,
+  neighbours,
   keyboardFocusId,
   selectNode,
 }: GraphRendererOptions) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const lightRef = useRef<HTMLCanvasElement>(null);
   const hoveredIdRef = useRef<string | null>(null);
   const cyRef = useRef<Core | null>(null);
   const stopDragRef = useRef<() => void>(() => {});
@@ -65,13 +98,14 @@ export function useGraphRenderer({
         saved[node.id()] = node.position();
       });
       savePositions(saved);
-      cy.fit(visibleNodes, fitPadding);
+      fitNodes(cy, visibleNodes);
     });
     layout.run();
   }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const palette = getComputedStyle(containerRef.current);
     const cy = cytoscape({
       container: containerRef.current,
       elements: [],
@@ -83,9 +117,15 @@ export function useGraphRenderer({
       zoomingEnabled: true,
       userZoomingEnabled: true,
       boxSelectionEnabled: false,
-      style: graphStyles(),
+      style: graphStyles(
+        palette.getPropertyValue("--primary").trim(),
+        palette.getPropertyValue("--canvas").trim(),
+      ),
     });
     cy.on("tap", "node", (event) => selectNode(event.target.id()));
+    cy.on("tap", (event) => {
+      if (event.target === cy) selectNode(null);
+    });
     cy.on("mouseover", "node", (event) => {
       hoveredIdRef.current = event.target.id();
       containerRef.current?.classList.add("node-hover");
@@ -278,7 +318,7 @@ export function useGraphRenderer({
     cy.layout({ name: "preset", fit: false }).run();
     if (!hasInitialFitRef.current && cy.nodes().length) {
       hasInitialFitRef.current = true;
-      if (hasSavedPositions) cy.fit(cy.nodes(":visible"), fitPadding);
+      if (hasSavedPositions) fitNodes(cy, cy.nodes(":visible"));
       else arrangeGraph();
     }
   }, [arrangeGraph, graph, themeColours]);
@@ -287,6 +327,7 @@ export function useGraphRenderer({
     const cy = cyRef.current;
     if (!cy) return;
     stopDragRef.current();
+    const highlight = !!selectedId && interactiveIds.has(selectedId);
     cy.batch(() => {
       if (!interactiveIds.has(hoveredIdRef.current ?? "")) {
         hoveredIdRef.current = null;
@@ -294,6 +335,10 @@ export function useGraphRenderer({
       }
       cy.nodes().forEach((node) => {
         node.style("display", visibleIds.has(node.id()) ? "element" : "none");
+        node.toggleClass(
+          "dimmed",
+          highlight && !neighbours.has(node.id()) && node.id() !== selectedId,
+        );
         node.toggleClass("selected", node.id() === selectedId);
         node.toggleClass("keyboard-focus", node.id() === keyboardFocusId);
         node.toggleClass("focus-hidden", !interactiveIds.has(node.id()));
@@ -303,6 +348,7 @@ export function useGraphRenderer({
           visibleIds.has(edge.source().id()) &&
           visibleIds.has(edge.target().id());
         edge.style("display", visible ? "element" : "none");
+        edge.toggleClass("dimmed", highlight);
         edge.toggleClass(
           "connected",
           edge.source().id() === selectedId ||
@@ -317,37 +363,13 @@ export function useGraphRenderer({
         );
       });
     });
-  }, [interactiveIds, keyboardFocusId, selectedId, visibleIds]);
+  }, [interactiveIds, keyboardFocusId, neighbours, selectedId, visibleIds]);
 
   useEffect(() => {
     const cy = cyRef.current;
-    if (
-      !cy ||
-      !selectedId ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    let frame = 0;
-    const startedAt = performance.now();
-    const pulse = (now: number) => {
-      const selectedNode = cy.getElementById(selectedId);
-      if (selectedNode.length) {
-        const progress = (Math.sin((now - startedAt) / 900) + 1) / 2;
-        selectedNode.style({
-          "underlay-opacity": 0.09 + progress * 0.05,
-          "underlay-padding": 6 + progress * 2,
-        });
-      }
-      frame = requestAnimationFrame(pulse);
-    };
-    frame = requestAnimationFrame(pulse);
-    return () => {
-      cancelAnimationFrame(frame);
-      const selectedNode = cy.getElementById(selectedId);
-      if (selectedNode.length)
-        selectedNode.removeStyle("underlay-opacity underlay-padding");
-    };
-  }, [selectedId]);
+    if (cy && lightRef.current && selectedId)
+      return lightConnections(cy, lightRef.current, selectedId);
+  }, [graph, selectedId, selectionVersion]);
 
   const persistPosition = useCallback((id: string, point: Point) => {
     stopDragRef.current();
@@ -373,7 +395,7 @@ export function useGraphRenderer({
   }
   function fitGraph() {
     const cy = cyRef.current;
-    if (cy?.nodes(":visible").length) cy.fit(cy.nodes(":visible"), fitPadding);
+    if (cy?.nodes(":visible").length) fitNodes(cy, cy.nodes(":visible"));
   }
   function keyboardMove(node: NodeSingular, key: string, large: boolean) {
     const delta = large ? 20 : 5;
@@ -388,5 +410,5 @@ export function useGraphRenderer({
     });
   }
 
-  return { containerRef, cyRef, arrangeGraph, zoomBy, fitGraph, keyboardMove };
+  return { containerRef, lightRef, cyRef, arrangeGraph, zoomBy, fitGraph, keyboardMove };
 }

@@ -313,3 +313,61 @@ test("two fingers rotate the mobile graph, preserve pinch zoom and save position
   assert.ok(Math.abs(a.x - reversed.x) < 0.01 && Math.abs(a.y - reversed.y) < 0.01);
   assert.ok(await zoom() < restoredZoom);
 });
+
+test("graph lighting follows selection, filters and reduced motion without moving nodes", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(origin + "/settings/");
+  await page.getByLabel("Colour palette").selectOption("Amber");
+  await seed(page, snapshot([
+    file("2.core/knowledge/one.md", "# Alpha"),
+    file("2.core/knowledge/two.md", "# Beta"),
+  ]));
+  await page.evaluate(scope => localStorage.setItem(`second-brain-graph-positions-v1:${scope}`, JSON.stringify({
+    "collection:knowledge": { x: 350, y: 300 },
+    "2.core/knowledge/one": { x: 100, y: 100 },
+    "2.core/knowledge/two": { x: 600, y: 500 },
+  })), storageScope);
+  await page.goto(origin + "/");
+  const graph = page.locator(".cytoscape-graph");
+  const light = page.locator(".graph-light");
+  const alpha = page.getByRole("button", { name: /^Alpha\./ });
+  await expect(alpha).toBeAttached();
+  const positions = () => graph.evaluate(el => el._cyreg.cy.nodes().map(n => n.position()));
+  const before = await positions();
+  const bounds = await graph.evaluate(el => el._cyreg.cy.nodes().renderedBoundingBox());
+  const tools = await page.locator(".graph-actions").boundingBox();
+  const legend = await page.locator(".graph-legend").boundingBox();
+  const stage = await graph.boundingBox();
+  assert.ok(bounds.w > stage.width * 0.8);
+  assert.ok(bounds.y1 + stage.y >= tools.y + tools.height);
+  assert.ok(bounds.y2 + stage.y <= legend.y);
+
+  await alpha.press("Enter");
+  await expect(light).toHaveCSS("pointer-events", "none");
+  await expect(page.locator(".graph-legend summary span")).toHaveText("Alpha");
+  assert.deepEqual(await graph.evaluate(el => {
+    const cy = el._cyreg.cy;
+    return [cy.nodes(".dimmed").map(n => n.data("title")), cy.edges(".connected").style("line-color")];
+  }), [["Beta"], "rgb(255,202,134)"]);
+
+  const pixels = () => light.evaluate(el => el.toDataURL());
+  const initial = await pixels();
+  await expect.poll(async () => (await pixels()) !== initial).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await alpha.press("Enter");
+  const still = await pixels();
+  await page.waitForTimeout(150);
+  assert.ok(await pixels() === still);
+  assert.deepEqual(await positions(), before);
+
+  const lit = () => light.evaluate(el =>
+    el.getContext("2d").getImageData(0, 0, el.width, el.height).data.some(value => value !== 0));
+  assert.ok(await lit());
+  await page.getByLabel("Search all records").fill("Beta");
+  await expect.poll(lit).toBe(false);
+  await page.getByLabel("Search all records").clear();
+  await expect.poll(lit).toBe(true);
+  await alpha.press("Escape");
+  await expect(light).toHaveCount(0);
+});
