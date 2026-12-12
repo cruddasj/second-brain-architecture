@@ -229,3 +229,21 @@ test("existing graph and reader controls search saved bodies, refresh the cache 
   await fallbackPage.getByLabel("Search all records").fill("replacementwrod");
   await expect(fallbackPage.locator(".graph-keyboard-nodes button")).toHaveText(["Sample record"]);
 });
+
+test("inline code follows the palette while code blocks keep the body colour", async (t) => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage();
+  await page.goto(origin + "/settings/");
+  await seed(page, snapshot([file("README.md", "# Example\n\nSee `example.md`.\n\n~~~\nexample\n~~~")]));
+  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green"]) {
+    await page.goto(origin + "/settings/");
+    await expect(page.locator(".connected-repository")).toBeVisible();
+    await page.getByLabel("Colour palette").selectOption(name);
+    await page.goto(origin + "/record/?file=README.md");
+    await expect(page.locator("html")).toHaveAttribute("data-palette", name);
+    const accent = await page.locator(".navigation-icon").first().evaluate(el => getComputedStyle(el).color);
+    const text = await page.locator("body").evaluate(el => getComputedStyle(el).color);
+    await expect(page.locator(".markdown-content p code")).toHaveCSS("color", accent);
+    await expect(page.locator(".markdown-content pre code")).toHaveCSS("color", text);
+  }
+});
