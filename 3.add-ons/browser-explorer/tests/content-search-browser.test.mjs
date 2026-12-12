@@ -38,7 +38,7 @@ async function waitForCache(page, count) {
   }), { databaseName, count });
 }
 
-test("existing graph and reader controls search saved bodies, refresh the cache and work offline", async (t) => {
+async function preview(t) {
   const port = 4198;
   const server = spawn(process.execPath, ["scripts/preview.mjs"], { cwd: addon, env: { ...process.env, PORT: String(port) }, stdio: "ignore" });
   t.after(() => server.kill());
@@ -49,13 +49,59 @@ test("existing graph and reader controls search saved bodies, refresh the cache 
   }
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
+  return { browser, origin };
+}
+
+test("Amber is applied before the application bundles load", async (t) => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ serviceWorkers: "block" });
+  await page.goto(origin + "/connection/");
+  await page.waitForURL(origin + "/settings/");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
+  await page.getByLabel("Colour palette").selectOption("Amber");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Amber");
+  await page.route("**/*.js*", route => route.abort());
+  for (const path of ["/markdown/", "/", "/settings/"]) {
+    await page.goto(origin + path);
+    assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(27, 17, 10)");
+  }
+});
+
+test("dark palettes persist across views and the saved repository has a status dot", async (t) => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  await page.goto(origin + "/settings/");
+  const picker = page.getByLabel("Colour palette");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
+  await expect(page.locator(".connected-repository")).toHaveCount(0);
+  const colours = new Set();
+  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green"]) {
+    await picker.selectOption(name);
+    await expect(page.locator("html")).toHaveAttribute("data-palette", name);
+    colours.add(await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor));
+  }
+  assert.equal(colours.size, 5);
+  await seed(page, snapshot([file("README.md", "# Example")]));
+  await page.reload();
+  await expect(picker).toHaveValue("Green");
+  const status = page.locator(".connected-repository");
+  await expect(status).toContainText("example/notes");
+  assert.equal(await status.evaluate(el => getComputedStyle(el, "::before").backgroundColor), "rgb(112, 223, 184)");
+  await page.goto(origin + "/");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Green");
+  await expect(page.locator(".graph-workspace")).not.toHaveCSS("box-shadow", "none");
+  await expect(page.locator(".graph-controls")).toHaveCSS("box-shadow", "none");
+});
+
+test("existing graph and reader controls search saved bodies, refresh the cache and work offline", async (t) => {
+  const { browser, origin } = await preview(t);
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
   const workers = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("worker", (worker) => workers.push(worker.url()));
-  await page.goto(origin + "/connection/");
+  await page.goto(origin + "/settings/");
   const initial = snapshot([
     file("2.core/knowledge/examples/test.md", `# Sample record\n\n${"An ordinary sentence. ".repeat(30)}\nA golden dog visits cafés.\n\n~~~js\nconst unique_code = '<retained>';\n~~~`),
     file("2.core/knowledge/other/second.md", "# Another record\n\nZebras live here."),
@@ -121,7 +167,7 @@ test("existing graph and reader controls search saved bodies, refresh the cache 
   await readerSearch.fill("replacementwrod");
   await expect(page.getByRole("link", { name: /Sample record/ })).toBeVisible();
   await context.setOffline(false);
-  await page.goto(origin + "/connection/");
+  await page.goto(origin + "/settings/");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Disconnect and clear device copy", exact: true }).click();
   await expect(page.getByText("Connection and downloaded content removed from this browser.")).toBeVisible();
@@ -182,4 +228,22 @@ test("existing graph and reader controls search saved bodies, refresh the cache 
   await fallbackPage.goto(origin + "/");
   await fallbackPage.getByLabel("Search all records").fill("replacementwrod");
   await expect(fallbackPage.locator(".graph-keyboard-nodes button")).toHaveText(["Sample record"]);
+});
+
+test("inline code follows the palette while code blocks keep the body colour", async (t) => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage();
+  await page.goto(origin + "/settings/");
+  await seed(page, snapshot([file("README.md", "# Example\n\nSee `example.md`.\n\n~~~\nexample\n~~~")]));
+  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green"]) {
+    await page.goto(origin + "/settings/");
+    await expect(page.locator(".connected-repository")).toBeVisible();
+    await page.getByLabel("Colour palette").selectOption(name);
+    await page.goto(origin + "/record/?file=README.md");
+    await expect(page.locator("html")).toHaveAttribute("data-palette", name);
+    const accent = await page.locator(".navigation-icon").first().evaluate(el => getComputedStyle(el).color);
+    const text = await page.locator("body").evaluate(el => getComputedStyle(el).color);
+    await expect(page.locator(".markdown-content p code")).toHaveCSS("color", accent);
+    await expect(page.locator(".markdown-content pre code")).toHaveCSS("color", text);
+  }
 });

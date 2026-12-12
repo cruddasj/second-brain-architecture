@@ -32,7 +32,7 @@ test("export is an empty shell with mount-relative navigation and installation a
     assert.ok(icon.src.startsWith(appPath("/")));
     await readFile(new URL(icon.src.slice(appPath("/").length), output));
   }
-  for (const route of ["", "connection/", "markdown/", "record/"]) {
+  for (const route of ["", "settings/", "connection/", "markdown/", "record/"]) {
     const html = await readFile(new URL(route + "index.html", output), "utf8");
     assert.ok(html.includes(appPath("/manifest.webmanifest")));
     for (const match of html.replace(/<link[^>]+rel="preconnect"[^>]*>/g, "").matchAll(/(?:src|href)="(\/[^"<>]*)"/g)) {
