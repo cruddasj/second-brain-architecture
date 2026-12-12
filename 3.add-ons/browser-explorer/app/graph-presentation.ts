@@ -34,6 +34,15 @@ function nodeLight(colour: string) {
   return "data:image/svg+xml;base64," + btoa(svg);
 }
 
+// Blur the diamond itself so the light starts at its four edges.
+const diamondLight = "data:image/svg+xml;base64," + btoa(`
+  <svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="-150 -150 300 300">
+    <filter id="blur" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <path d="M0 -50 50 0 0 50 -50 0Z" fill="#35b8b4" filter="url(#blur)"/>
+  </svg>`);
+
 // Return fresh styles for each renderer, preserving the selector cascade.
 export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJson {
   return [
@@ -55,7 +64,7 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
         "border-opacity": 0.12,
         "border-width": 1,
         label: "data(shortLabel)",
-        color: "#eeeefb",
+        color: "#ffffff",
         "font-family": 'Roboto, "Segoe UI", Arial, sans-serif',
         "font-size": 13,
         "font-weight": 400,
@@ -76,7 +85,7 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
         "background-image": nodeLight(accent),
         "bounds-expansion": 44,
         "font-size": 15,
-        "font-weight": 700,
+        "font-weight": 500,
         "text-margin-y": 14,
       },
     },
@@ -87,9 +96,9 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
         height: 36,
         shape: "diamond",
         "background-color": "#35b8b4",
-        "background-image": nodeLight("#35b8b4"),
+        "background-image": diamondLight,
         "bounds-expansion": 36,
-        "font-weight": 700,
+        "font-weight": 500,
       },
     },
     {
@@ -134,7 +143,7 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
       style: { width: 1.3, opacity: 0.64, "line-style": "dashed" },
     },
     { selector: "edge.dimmed", style: { opacity: 0.14 } },
-    { selector: "node.dimmed", style: { opacity: 0.58 } },
+    { selector: "node.dimmed", style: { opacity: 0.75 } },
     {
       selector: "edge.connected",
       style: { "line-color": accent, opacity: 0.9, width: 2.2 },
@@ -149,10 +158,14 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
         "underlay-opacity": 0.18,
         "underlay-padding": 7,
         "underlay-shape": "ellipse",
-        "font-weight": 700,
+        "font-weight": 500,
         "z-index": 2,
         opacity: 1,
       },
+    },
+    {
+      selector: "node.theme.selected, node.theme.keyboard-focus",
+      style: { "underlay-opacity": 0 },
     },
     { selector: ".focus-hidden", style: { opacity: 0, events: "no" } },
   ] as unknown as StylesheetJson;

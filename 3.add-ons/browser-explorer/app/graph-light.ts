@@ -34,6 +34,20 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
     ctx.stroke();
   }
 
+  function diamond({ x, y }: Point, radius: number, selected: boolean) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    const half = radius / Math.SQRT2;
+    ctx.globalAlpha = selected ? 0.95 : 0.5;
+    ctx.strokeStyle = accent;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 10 * Math.min(window.devicePixelRatio, 2);
+    ctx.lineWidth = selected ? 2 : 1;
+    ctx.strokeRect(-half, -half, half * 2, half * 2);
+    ctx.restore();
+  }
+
   function draw(progress = 1) {
     const scale = Math.min(window.devicePixelRatio, 2);
     const width = Math.round(cy.width() * scale);
@@ -46,24 +60,23 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
 
     const origin = source.renderedPosition();
     const radius = source.renderedWidth() / 2;
-    glow(origin, radius * 2 + 42, 0.56);
-    ring(origin, radius + 5, 0.95);
-    if (progress < 1) ring(origin, radius + 6 + progress * 36, 0.45 * (1 - progress) ** 2);
+    if (source.hasClass("theme")) {
+      diamond(origin, radius + 5, true);
+    } else {
+      glow(origin, radius * 2 + 42, 0.56);
+      ring(origin, radius + 5, 0.95);
+      if (progress < 1) ring(origin, radius + 6 + progress * 36, 0.45 * (1 - progress) ** 2);
+    }
 
+    const travel = progress / 0.76;
     neighbours.forEach((node) => {
       if (!node.visible() || node.hasClass("focus-hidden")) return;
       const end = node.renderedPosition();
       const size = node.renderedWidth() / 2;
-      glow(end, size + 20, 0.32);
-      if (progress >= 1) return;
+      if (node.hasClass("theme")) diamond(end, size, false);
+      else glow(end, size + 20, 0.32);
+      if (travel >= 1) return;
 
-      // Light travels out along each link, then ripples at the destination.
-      const travel = progress / 0.76;
-      if (travel >= 1) {
-        const arrival = (progress - 0.76) / 0.24;
-        ring(end, size + 2 + arrival * 11, 0.45 * (1 - arrival));
-        return;
-      }
       const dx = end.x - origin.x;
       const dy = end.y - origin.y;
       const x = origin.x + dx * travel;
