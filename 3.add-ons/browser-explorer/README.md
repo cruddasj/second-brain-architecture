@@ -73,6 +73,10 @@ select a node to see linked files, or drag nodes to rearrange them. Positions
 are saved locally. **Arrange graph** moves visible nodes. **Reset layout**
 clears all saved positions first.
 
+On a touchscreen, twist two fingers to rotate the visible graph around their
+midpoint. Pinch to zoom. Labels stay upright and the browser saves the layout
+when you lift a finger.
+
 The reader searches the full Markdown index. Search matches titles, paths and
 content. Within a file, press Enter or Shift+Enter to move between matches.
 See the [Core record policy](../../2.core/system/record-structure-policy.md)

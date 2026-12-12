@@ -247,3 +247,58 @@ test("inline code follows the palette while code blocks keep the body colour", a
     await expect(page.locator(".markdown-content pre code")).toHaveCSS("color", text);
   }
 });
+
+test("two fingers rotate the mobile graph, preserve pinch zoom and save positions", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce",
+  });
+  await page.goto(origin + "/settings/");
+  await seed(page, snapshot([
+    file("2.core/knowledge/examples/one.md", "# First note"),
+    file("2.core/knowledge/examples/two.md", "# Second note"),
+  ]));
+  await page.goto(origin + "/");
+  const graph = page.locator(".cytoscape-graph");
+  const positions = async () => {
+    await expect(page.locator(".graph-keyboard-nodes button")).toHaveCount(3);
+    return graph.evaluate(el => el._cyreg.cy.nodes().map(node => node.position()));
+  };
+  const before = await positions();
+  const box = await graph.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const session = await page.context().newCDPSession(page);
+  const touch = (type, dx, dy) => session.send("Input.dispatchTouchEvent", {
+    type, touchPoints: type === "touchEnd" ? [] : [
+      { id: 1, x: x - dx, y: y - dy }, { id: 2, x: x + dx, y: y + dy },
+    ],
+  });
+  const zoom = () => graph.evaluate(el => el._cyreg.cy.zoom());
+  const initialZoom = await zoom();
+  await touch("touchStart", 135, 0);
+  await touch("touchMove", 110, 0);
+  await touch("touchEnd");
+  assert.deepEqual(await positions(), before);
+  assert.ok(await zoom() < initialZoom);
+
+  await touch("touchStart", 120, 0);
+  await touch("touchMove", 85, 85);
+  await touch("touchMove", 0, 120);
+  await touch("touchEnd");
+  const after = await positions();
+  const vector = points => ({ x: points[1].x - points[0].x, y: points[1].y - points[0].y });
+  const a = vector(before), b = vector(after);
+  assert.ok(Math.abs(a.x - b.y) < 0.01 && Math.abs(a.y + b.x) < 0.01);
+  await page.reload();
+  assert.deepEqual(await positions(), after);
+
+  // Turn back while pinching inward. Model distances should stay constant.
+  const restoredZoom = await zoom();
+  await touch("touchStart", 0, 140);
+  await touch("touchMove", 85, 85);
+  await touch("touchMove", 105, 0);
+  await touch("touchEnd");
+  const reversed = vector(await positions());
+  assert.ok(Math.abs(a.x - reversed.x) < 0.01 && Math.abs(a.y - reversed.y) < 0.01);
+  assert.ok(await zoom() < restoredZoom);
+});

@@ -3,6 +3,7 @@
 import cytoscape, { type Core, type NodeSingular } from "cytoscape";
 import { useCallback, useEffect, useRef } from "react";
 import { createDragPhysics } from "./drag-physics";
+import { bindGraphRotation } from "./graph-rotation";
 import type { GraphData, Point } from "./graph-types";
 import { graphElements, graphStyles } from "./graph-presentation";
 import { loadPositions, savePositions } from "./graph-positions";
@@ -116,7 +117,8 @@ export function useGraphRenderer({
       draggedId = null;
       frame = 0;
     };
-    stopDragRef.current = stopDrag;
+    const rotation = bindGraphRotation(containerRef.current, cy, stopDrag);
+    stopDragRef.current = () => { rotation.finish(); stopDrag(); };
     const tick = (now: number) => {
       if (!simulation || !draggedId) return;
       const pinned = cy.getElementById(draggedId);
@@ -213,6 +215,7 @@ export function useGraphRenderer({
       });
     };
     const background = () => {
+      rotation.finish();
       needsRestore = true;
       cancelAnimationFrame(restoreFrame);
       restoreFrame = 0;
@@ -249,6 +252,7 @@ export function useGraphRenderer({
       window.removeEventListener("pageshow", pageShown);
       container.removeEventListener("contextrestored", contextRestored, true);
       stopDrag();
+      rotation.dispose();
       stopDragRef.current = () => {};
       document.removeEventListener("visibilitychange", suspend);
       motion.removeEventListener("change", suspend);
