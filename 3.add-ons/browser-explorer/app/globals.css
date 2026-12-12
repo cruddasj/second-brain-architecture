@@ -280,7 +280,7 @@ body:has(.brain-shell) { overflow: hidden; }
 .detail-content > button { border-radius: 8px; }
 .application-menu a[aria-current="page"] { background: color-mix(in srgb, var(--primary-container) 45%, var(--surface-2)); border-color: transparent; }
 .connection-page { width: 100%; max-width: none; margin: 0; }
-.connection-page .reader-header { max-width: 760px; margin-bottom: 36px; }
+.connection-page .reader-header { max-width: none; margin-bottom: 36px; }
 .connection-page .reader-header > p { max-width: 680px; margin: 14px 0 0; font-size: 17px; line-height: 1.65; }
 .connection-content { padding: 0; }
 .connection-form { display: grid; gap: 20px; width: 100%; max-width: none; padding: 0 0 24px; }
@@ -338,6 +338,7 @@ body:has(.brain-shell) { overflow: hidden; }
 
 @media (min-width: 901px) {
   .navigation-expanded .navigation-header .navigation-toggle { margin-left: 4px; }
+  .reader-workspace { padding-top: 16px; }
   .install-section { width: 100%; max-width: none; }
 }
 
