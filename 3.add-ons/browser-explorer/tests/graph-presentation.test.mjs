@@ -120,6 +120,12 @@ test("graph styles preserve the cascade and provide independent renderer configu
   );
   assert.equal(new Set(textures).size, 3);
   for (const texture of textures) assert.ok(texture.startsWith("data:image/svg+xml;base64,"));
+  assert.equal(style("node.collection")["background-color"], "#ffca86");
+  for (const colour of themePalette) {
+    const image = style(`node.themed[themeColour = "${colour}"]`)["background-image"];
+    const svg = atob(image.split(",")[1]);
+    assert.ok(svg.includes(`stop-color="${colour}"`));
+  }
   assert.equal(style("node")["background-image-containment"], "over");
   assert.equal(style("node")["text-outline-color"], "#1b110a");
   assert.equal(style("node.multi-theme")["pie-7-background-size"], "data(pieSize7)");

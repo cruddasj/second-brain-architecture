@@ -48,7 +48,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
     const radius = source.renderedWidth() / 2;
     glow(origin, radius * 2 + 42, 0.56);
     ring(origin, radius + 5, 0.95);
-    if (progress < 1) ring(origin, radius + 6 + progress * 54, (1 - progress) ** 2);
+    if (progress < 1) ring(origin, radius + 6 + progress * 36, 0.45 * (1 - progress) ** 2);
 
     neighbours.forEach((node) => {
       if (!node.visible() || node.hasClass("focus-hidden")) return;
@@ -61,28 +61,29 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       const travel = progress / 0.76;
       if (travel >= 1) {
         const arrival = (progress - 0.76) / 0.24;
-        ring(end, size + 2 + arrival * 16, 1 - arrival);
+        ring(end, size + 2 + arrival * 11, 0.45 * (1 - arrival));
         return;
       }
       const dx = end.x - origin.x;
       const dy = end.y - origin.y;
       const x = origin.x + dx * travel;
       const y = origin.y + dy * travel;
-      const tail = Math.min(0.26, travel);
+      const tail = Math.min(0.2, travel);
       const trail = ctx.createLinearGradient(x - dx * tail, y - dy * tail, x, y);
       trail.addColorStop(0, "transparent");
       trail.addColorStop(1, accent);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.55;
       ctx.strokeStyle = trail;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(x - dx * tail, y - dy * tail);
       ctx.lineTo(x, y);
       ctx.stroke();
-      glow({ x, y }, 13, 0.9);
+      glow({ x, y }, 9, 0.5);
+      ctx.globalAlpha = 0.8;
       ctx.fillStyle = "white";
       ctx.beginPath();
-      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
       ctx.fill();
     });
   }

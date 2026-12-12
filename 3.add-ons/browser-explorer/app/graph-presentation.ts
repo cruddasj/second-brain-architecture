@@ -12,45 +12,24 @@ export const themePalette = [
 ];
 const unthemedColour = "#f4f1ef";
 
-// Transparent lighting sits above the theme fills (including split pies).
-// The outer half of each texture leaves room for spill light and the orbit.
-function texture(body: string) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-100 -100 200 200">${body}</svg>`;
+// Layer a small, slightly off-centre light over the existing theme fills.
+// The wide, transparent falloff leaves multi-theme segments visible.
+function nodeLight(colour: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="-150 -150 300 300">
+    <radialGradient id="glow" fx=".49" fy=".48">
+      <stop stop-color="white"/>
+      <stop offset=".08" stop-color="white" stop-opacity=".97"/>
+      <stop offset=".21" stop-color="white" stop-opacity=".3"/>
+      <stop offset=".32" stop-color="${colour}" stop-opacity=".45"/>
+      <stop offset=".39" stop-color="${colour}" stop-opacity=".37"/>
+      <stop offset=".55" stop-color="${colour}" stop-opacity=".18"/>
+      <stop offset=".8" stop-color="${colour}" stop-opacity=".04"/>
+      <stop offset="1" stop-color="${colour}" stop-opacity="0"/>
+    </radialGradient>
+    <circle r="150" fill="url(#glow)"/>
+  </svg>`;
   return "data:image/svg+xml;base64," + btoa(svg);
 }
-
-const sphere = `
-  <radialGradient id="light" cx=".5" cy=".5" r=".5" fx=".28" fy=".2">
-    <stop stop-color="white" stop-opacity=".96"/>
-    <stop offset=".18" stop-color="white" stop-opacity=".45"/>
-    <stop offset=".52" stop-color="white" stop-opacity="0"/>
-    <stop offset=".85" stop-color="#071139" stop-opacity=".65"/>
-    <stop offset=".96" stop-color="#6885cd" stop-opacity=".4"/>
-    <stop offset="1" stop-color="white" stop-opacity=".85"/>
-  </radialGradient>
-  <circle r="50" fill="url(#light)"/>`;
-const recordLight = texture(sphere);
-const collectionLight = texture(`
-  <radialGradient id="halo">
-    <stop offset=".5" stop-color="#b6daff" stop-opacity=".32"/>
-    <stop offset=".72" stop-color="#85aaff" stop-opacity=".09"/>
-    <stop offset="1" stop-color="#85aaff" stop-opacity="0"/>
-  </radialGradient>
-  <circle r="100" fill="url(#halo)"/>
-  <g transform="rotate(-24)" fill="none" stroke="#cde0ff">
-    <path d="M-78 0 A78 18 0 0 1 78 0" stroke-width="2" opacity=".7"/>
-  </g>
-  ${sphere}
-  <g transform="rotate(-24)">
-    <path d="M-78 0 A78 18 0 0 0 78 0" fill="none" stroke="#eef6ff" stroke-width="3"/>
-    <circle cx="69" cy="8" r="4" fill="white"/>
-  </g>`);
-const crystalLight = texture(`
-  <path fill="white" opacity=".62" d="M0 -50 L-50 0 -12 -10Z"/>
-  <path fill="white" opacity=".2" d="M0 -50 L50 0 -12 -10Z"/>
-  <path fill="#071139" opacity=".48" d="M0 50 L50 0 -12 -10Z"/>
-  <path fill="none" stroke="white" stroke-opacity=".6" stroke-width="2" d="M0 -50 L-12 -10 0 50 M-50 0 L-12 -10 50 0"/>
-`);
 
 // Return fresh styles for each renderer, preserving the selector cascade.
 export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJson {
@@ -62,13 +41,15 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
         height: 28,
         shape: "ellipse",
         "background-color": unthemedColour,
-        "background-image": recordLight,
+        "background-image": nodeLight(unthemedColour),
         "background-image-containment": "over",
         "background-clip": "none",
-        "background-width": "200%",
-        "background-height": "200%",
+        "background-width": "300%",
+        "background-height": "300%",
         "border-color": "#ffffff",
-        "border-opacity": 0.46,
+        "bounds-expansion": 28,
+        "background-opacity": 0.76,
+        "border-opacity": 0.12,
         "border-width": 1,
         label: "data(shortLabel)",
         color: "#eeeefb",
@@ -86,10 +67,11 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
     {
       selector: "node.collection",
       style: {
-        width: 58,
-        height: 58,
-        "background-image": collectionLight,
-        "bounds-expansion": 30,
+        width: 44,
+        height: 44,
+        "background-color": accent,
+        "background-image": nodeLight(accent),
+        "bounds-expansion": 44,
         "font-size": 15,
         "font-weight": 700,
         "text-margin-y": 14,
@@ -102,7 +84,8 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
         height: 36,
         shape: "diamond",
         "background-color": "#35b8b4",
-        "background-image": crystalLight,
+        "background-image": nodeLight("#35b8b4"),
+        "bounds-expansion": 36,
         "font-weight": 700,
       },
     },
@@ -110,6 +93,10 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
       selector: "node.themed",
       style: { "background-color": "data(themeColour)" },
     },
+    ...themePalette.map((colour) => ({
+      selector: `node.themed[themeColour = "${colour}"]`,
+      style: { "background-image": nodeLight(colour) },
+    })),
     {
       selector: "node.multi-theme",
       style: {

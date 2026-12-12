@@ -84,10 +84,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .graph-legend-content { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 12px; }
 .graph-legend span { display: flex; align-items: center; gap: 5px; }
 .graph-legend i { width: 10px; height: 10px; border: 2px solid rgba(255, 255, 255, .7); border-radius: 50%; }
-.graph-legend .legend-record { background: var(--graph-neutral); }
-.graph-legend .legend-theme { border-radius: 2px; background: #35b8b4; transform: rotate(45deg); }
-.graph-legend .legend-collection { position: relative; background: var(--graph-neutral); margin-inline: 3px; }
-.graph-legend .legend-collection::after { content: ""; position: absolute; inset: 0 -6px; border: 1px solid #cde0ff; border-radius: 50%; transform: rotate(-24deg); }
+.graph-legend .legend-record { background: var(--graph-neutral); box-shadow: 0 0 5px var(--graph-neutral); }
+.graph-legend .legend-theme { border-radius: 2px; background: #35b8b4; box-shadow: 0 0 5px #35b8b4; transform: rotate(45deg); }
+.graph-legend .legend-collection { width: 14px; height: 14px; background: var(--primary); box-shadow: 0 0 8px var(--primary); }
 .graph-legend .legend-reference { width: 16px; height: 0; border: 0; border-top: 2px dashed var(--primary); border-radius: 0; }
 .graph-zero { position: absolute; inset: 0; display: grid; place-content: center; gap: 5px; text-align: center; pointer-events: none; }
 .graph-zero span { color: var(--muted); font-size: 12px; }

@@ -404,8 +404,8 @@ test("detail panel prevents horizontal scrolling and graph legend mirrors node f
   );
   assert.match(css, /\.legend-theme \{[^}]*background: #35b8b4/);
   assert.match(css, /--graph-neutral: #f4f1ef/);
-  assert.match(css, /\.legend-collection \{[^}]*background: var\(--graph-neutral\)/);
-  assert.match(css, /\.legend-collection::after \{[^}]*rotate\(-24deg\)/);
+  assert.match(css, /\.legend-record \{[^}]*background: var\(--graph-neutral\)/);
+  assert.match(css, /\.legend-collection \{[^}]*background: var\(--primary\)[^}]*box-shadow:/);
 });
 
 test("panel controls occupy dedicated headers instead of overlapping content", async () => {
