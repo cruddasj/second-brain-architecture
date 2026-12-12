@@ -52,6 +52,20 @@ async function preview(t) {
   return { browser, origin };
 }
 
+test("Amber is applied before the application bundles load", async (t) => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ serviceWorkers: "block" });
+  await page.goto(origin + "/connection/");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
+  await page.getByLabel("Colour palette").selectOption("Amber");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Amber");
+  await page.route("**/*.js*", route => route.abort());
+  for (const path of ["/markdown/", "/", "/connection/"]) {
+    await page.goto(origin + path);
+    assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(27, 17, 10)");
+  }
+});
+
 test("dark palettes persist across views and the saved repository has a status dot", async (t) => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });

@@ -3,13 +3,19 @@ import { storageScope } from "../offline/paths.mjs";
 export const palettes = ["Purple", "Blue", "Amber", "Green", "Rose"];
 const key = `second-brain-palette:${storageScope}`;
 
-export function savedPalette() {
+// Run synchronously in the static document head, before the first paint.
+// Only build-time constants enter the script. The stored value stays data.
+export const paletteScript = `(() => {
+  const palettes = ${JSON.stringify(palettes)};
+  let palette = palettes[0];
   try {
-    const saved = localStorage.getItem(key);
-    if (saved && palettes.includes(saved)) return saved;
-  } catch {
-    // Storage can be unavailable in restricted browsers.
-  }
+    const saved = localStorage.getItem(${JSON.stringify(key)});
+    if (palettes.includes(saved)) palette = saved;
+  } catch {}
+  document.documentElement.dataset.palette = palette;
+})();`;
+
+export function savedPalette() {
   return document.documentElement.dataset.palette || palettes[0];
 }
 

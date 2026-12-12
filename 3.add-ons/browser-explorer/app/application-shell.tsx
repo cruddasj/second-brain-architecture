@@ -2,14 +2,9 @@
 
 import { appPath } from "../offline/paths.mjs";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useLayoutEffect, useState } from "react";
-
-import { savedPalette } from "./palette";
+import { type ReactNode, useState } from "react";
 
 export default function ApplicationShell({ children }: { children: ReactNode }) {
-  useLayoutEffect(() => {
-    document.documentElement.dataset.palette = savedPalette();
-  }, []);
   const pathname = usePathname().replace(/\/$/, "") || "/";
   const [navigationOpen, setNavigationOpen] = useState(false);
   const destinations = [

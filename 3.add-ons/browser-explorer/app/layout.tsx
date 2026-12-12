@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./globals.css";
 import "./graph-mobile.css";
+import { paletteScript } from "./palette";
 import BrainProvider from "./brain-provider";
 import OfflineRegistration from "./offline-registration";
 
@@ -30,7 +31,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: paletteScript }} />
+      </head>
       <body className="antialiased"><OfflineRegistration /><BrainProvider>{children}</BrainProvider></body>
     </html>
   );
