@@ -2,15 +2,20 @@
 
 import { appPath } from "../offline/paths.mjs";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
+
+import { savedPalette } from "./palette";
 
 export default function ApplicationShell({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.palette = savedPalette();
+  }, []);
   const pathname = usePathname().replace(/\/$/, "") || "/";
   const [navigationOpen, setNavigationOpen] = useState(false);
   const destinations = [
-    { href: "/", label: "Knowledge graph", icon: "fa-diagram-project", active: pathname === "/" },
-    { href: "/markdown", label: "Markdown reader", icon: "fa-book-open", active: pathname === "/markdown" || pathname === "/record" },
-    { href: "/connection", label: "Repository sync", icon: "fa-cloud-arrow-down", active: pathname === "/connection" },
+    { href: "/", label: "Knowledge graph", icon: "fa-diagram-project", short: "Graph", active: pathname === "/" },
+    { href: "/markdown", label: "Markdown reader", icon: "fa-book-open", short: "Reader", active: pathname === "/markdown" || pathname === "/record" },
+    { href: "/connection", label: "Repository sync", icon: "fa-cloud-arrow-down", short: "Connection", active: pathname === "/connection" },
   ];
   return <main className={`brain-shell ${navigationOpen ? "navigation-expanded" : "navigation-collapsed"}`}>
     <aside className="navigation-panel" aria-label="Application navigation">
@@ -21,8 +26,9 @@ export default function ApplicationShell({ children }: { children: ReactNode }) 
       </div>
       <div className="navigation-content">
         <nav className="application-menu" aria-label="Explorer destinations">
-          {destinations.map((item) => <a key={item.href} href={appPath(item.href === "/" ? "/" : item.href + "/")} aria-current={item.active ? "page" : undefined} title={item.label}>
+          {destinations.map((item) => <a key={item.href} href={appPath(item.href === "/" ? "/" : item.href + "/")} aria-current={item.active ? "page" : undefined} aria-label={item.label} title={item.label}>
             <span className="navigation-icon" aria-hidden="true"><i className={`fa-solid ${item.icon}`} /></span><span className="navigation-label">{item.label}</span>
+            <span className="navigation-short">{item.short}</span>
           </a>)}
         </nav>
       </div>

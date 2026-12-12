@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { setup, tokenSetupURL } from "repository-adapter";
 import ApplicationShell from "../application-shell";
 import { localMode, useBrain } from "../brain-provider";
+import { choosePalette, palettes, savedPalette } from "../palette";
 import InstallApp from "../install-app";
 
 export default function ConnectionPage() {
@@ -29,7 +30,7 @@ export default function ConnectionPage() {
     </header>
     <div className="connection-content">
       {localMode ? <section className="connection-notice" role="status"><h3>Development mode - using your local content</h3><p>You started this app with <code>npm run dev</code>. The graph and reader use this checkout, including local edits, from when the development server started. No token is needed and repository sync is disabled.</p><p>Restart the development server to rebuild local content. To test token setup and installation, run <code>npm run build</code>, then <code>npm run preview</code> and open the address it prints.</p></section> : <>
-        {snapshot && <section className="connection-notice"><h3>Connected to {snapshot.repository}</h3><p>{snapshot.files.length} files · {snapshot.branch} · revision {snapshot.commit.slice(0, 7)}</p><p>Last checked: {new Date(snapshot.checkedAt).toLocaleString()}</p><p>Your saved content remains available if a refresh fails.</p>
+        {snapshot && <section className="connection-notice"><h3 className="connected-repository">Connected to {snapshot.repository}</h3><p>{snapshot.files.length} files · {snapshot.branch} · revision {snapshot.commit.slice(0, 7)}</p><p>Last checked: {new Date(snapshot.checkedAt).toLocaleString()}</p><p>Your saved content remains available if a refresh fails.</p>
           <div className="connection-actions"><button type="submit" form="connection-form" disabled={loading || controlsBusy}>{busy ? "Syncing…" : "Refresh content"}</button></div>
         </section>}
         <form id="connection-form" className="connection-form" onSubmit={submit} aria-busy={busy}>
@@ -51,6 +52,13 @@ export default function ConnectionPage() {
         <details className="setup-privacy"><summary>How your information is used</summary><p>{setup.privacy}</p></details>
       </>}
       {localMode && message && <p role="status" aria-live="polite">{message}</p>}
+      <label className="palette-setting">
+        Colour palette
+        <select ref={select => { if (select) select.value = savedPalette(); }}
+          onChange={event => choosePalette(event.target.value)}>
+          {palettes.map(name => <option key={name}>{name}</option>)}
+        </select>
+      </label>
       <InstallApp disabled={loading || busy} onUpdatingChange={setUpdatingApp} />
     </div>
   </section></ApplicationShell>;

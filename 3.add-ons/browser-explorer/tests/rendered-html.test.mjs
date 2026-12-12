@@ -452,7 +452,7 @@ test("desktop installation panel can use the full connection workspace width", a
   );
 });
 
-test("dark appearance uses flat surfaces and the Second Brain gradient logo", async () => {
+test("dark appearance uses soft shadows on cards and the outer graph and the Second Brain gradient logo", async () => {
   const css = await readFile(
     new URL("../app/globals.css", import.meta.url),
     "utf8",
@@ -465,10 +465,10 @@ test("dark appearance uses flat surfaces and the Second Brain gradient logo", as
     new URL("../public/favicon.svg", import.meta.url),
     "utf8",
   );
-  assert.match(css, /--canvas: #121212/);
-  assert.match(css, /--shadow: transparent/);
+  assert.match(css, /--canvas: #0b0b21/);
+  assert.match(css, /--shadow: rgb\(0 0 0 \/ 42%\)/);
   assert.match(css, /backdrop-filter: none/);
-  assert.match(css, /--text: rgba\(255, 255, 255, \.87\)/);
+  assert.match(css, /--text: #faf9ff/);
   assert.match(layout, /favicon\.svg/);
   assert.match(favicon, /<title id="title">Second Brain logo<\/title>/);
   assert.match(favicon, /id="brandGradient"/);
@@ -541,7 +541,7 @@ test("knowledge graph retains its dark radial canvas", async () => {
     "utf8",
   );
   const stage = css.match(/\.graph-stage \{[^}]+\}/)?.[0] || "";
-  assert.match(stage, /--graph-canvas: #111416/);
+  assert.match(stage, /--graph-canvas: var\(--canvas\)/);
   assert.match(stage, /radial-gradient/);
   assert.match(css, /\.cytoscape-graph/);
 });

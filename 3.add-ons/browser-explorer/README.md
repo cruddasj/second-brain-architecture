@@ -2,6 +2,13 @@
 
 A provider-neutral, optional Next.js explorer for reading committed Markdown and visualising Core records. Cytoscape.js supplies the knowledge graph while the shared application menu also provides a repository-wide Markdown reader. The interface reads generated JSON and repository files and never writes to them.
 
+## Appearance
+
+Open **Connection** and choose **Colour palette** to change the dark theme.
+Purple is the default. The browser remembers the choice for this installation
+when local storage is available. Graph colours still identify the same groups.
+The green dot marks a saved repository, even when offline.
+
 ## Use the hosted app
 
 [Open the hosted Second Brain Explorer (external site)](https://cruddasj.github.io/second-brain-architecture/)

@@ -38,7 +38,7 @@ async function waitForCache(page, count) {
   }), { databaseName, count });
 }
 
-test("existing graph and reader controls search saved bodies, refresh the cache and work offline", async (t) => {
+async function preview(t) {
   const port = 4198;
   const server = spawn(process.execPath, ["scripts/preview.mjs"], { cwd: addon, env: { ...process.env, PORT: String(port) }, stdio: "ignore" });
   t.after(() => server.kill());
@@ -49,6 +49,37 @@ test("existing graph and reader controls search saved bodies, refresh the cache 
   }
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
+  return { browser, origin };
+}
+
+test("dark palettes persist across views and the saved repository has a status dot", async (t) => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  await page.goto(origin + "/connection/");
+  const picker = page.getByLabel("Colour palette");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
+  await expect(page.locator(".connected-repository")).toHaveCount(0);
+  const colours = new Set();
+  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green"]) {
+    await picker.selectOption(name);
+    await expect(page.locator("html")).toHaveAttribute("data-palette", name);
+    colours.add(await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor));
+  }
+  assert.equal(colours.size, 5);
+  await seed(page, snapshot([file("README.md", "# Example")]));
+  await page.reload();
+  await expect(picker).toHaveValue("Green");
+  const status = page.locator(".connected-repository");
+  await expect(status).toContainText("example/notes");
+  assert.equal(await status.evaluate(el => getComputedStyle(el, "::before").backgroundColor), "rgb(112, 223, 184)");
+  await page.goto(origin + "/");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Green");
+  await expect(page.locator(".graph-workspace")).not.toHaveCSS("box-shadow", "none");
+  await expect(page.locator(".graph-controls")).toHaveCSS("box-shadow", "none");
+});
+
+test("existing graph and reader controls search saved bodies, refresh the cache and work offline", async (t) => {
+  const { browser, origin } = await preview(t);
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
