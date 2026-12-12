@@ -163,6 +163,16 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
   await expect(input).toHaveValue("");
   await expect(page.locator(".markdown-content h1")).toHaveText(/Another guide/);
   await expect(status).toHaveText("Search this file");
+  await page.reload();
+  await expect(input).toBeVisible();
+  await expect(page.locator(".record-toc")).toHaveCount(0);
+  const headerGap = () => page.evaluate(() =>
+    document.querySelector(".record-path").getBoundingClientRect().top -
+    document.querySelector(".record-search-bar").getBoundingClientRect().bottom);
+  assert.equal(await headerGap(), 20);
+  await page.getByRole("button", { name: "Hide search" }).click();
+  assert.equal(await headerGap(), 16);
+  await page.getByRole("button", { name: "Show search" }).click();
   await context.setOffline(true);
   await page.reload();
   await input.fill("dog");
