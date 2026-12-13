@@ -137,7 +137,7 @@ test("graph styles preserve the cascade and provide independent renderer configu
   assert.equal(style("node")["background-image-containment"], "over");
   assert.equal(style("node")["text-outline-width"], 0);
   assert.equal(style("node")["border-color"], "#ffffff");
-  assert.equal(style("node")["border-opacity"], 0.5);
+  assert.equal(style("node")["border-opacity"], 0.75);
   assert.equal(style(".selected, .keyboard-focus")["border-color"], "#ffca86");
   assert.equal(style("node.multi-theme")["pie-7-background-size"], "data(pieSize7)");
   assert.equal(style("edge.connected")["line-color"], "#ffca86");

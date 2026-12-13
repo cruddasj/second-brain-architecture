@@ -61,7 +61,7 @@ export function graphStyles(accent = "#d0bcff"): StylesheetJson {
         "border-color": "#ffffff",
         "bounds-expansion": 28,
         "background-opacity": 0.76,
-        "border-opacity": 0.5,
+        "border-opacity": 0.75,
         "border-width": 1,
         label: "data(shortLabel)",
         color: "#ffffff",
