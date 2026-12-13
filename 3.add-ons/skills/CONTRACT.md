@@ -4,11 +4,10 @@ The skill workspace teaches reusable workflows without bypassing the Core write 
 
 ## Lifecycle
 
-1. **Browser draft:** created or edited in an optional interface. It is device-local and non-canonical.
-2. **Repository draft:** explicitly saved under `3.add-ons/skills/drafts/<name>/`. It is versioned but not installed.
-3. **Experimental:** explicitly installed for testing and recorded in `3.add-ons/skills/register.md`.
-4. **Adopted:** explicitly approved for regular use.
-5. **Disabled, Uninstalled or Retired:** recorded as later lifecycle events without erasing earlier history.
+1. **Repository draft:** explicitly saved under `3.add-ons/skills/drafts/<name>/`. It is versioned but not installed.
+2. **Experimental:** explicitly installed for testing and recorded in `3.add-ons/skills/register.md`.
+3. **Adopted:** explicitly approved for regular use.
+4. **Disabled, Uninstalled or Retired:** recorded as later lifecycle events without erasing earlier history.
 
 A distributed catalogue package may have status `Bundled`: source is available, but installation and adoption have not been recorded for an instance. Do not seed installation or adoption dates in a public scaffold. Bundled packages are not eligible for routine composition until explicitly adopted in the deployed instance.
 
@@ -46,4 +45,4 @@ Keep workflow semantics provider-neutral. Cross-provider packaging conventions d
 
 ## Interface boundary
 
-An interface may preview, download or copy a save request. It must not install a skill, write to the canonical repository or change the register directly. Installation and adoption require separate explicit instructions handled through the Core transaction rules.
+Unsaved local drafts are non-canonical. An interface may preview, download or copy a save request. It must not install a skill, write to the canonical repository or change the register directly. Installation and adoption require separate explicit instructions handled through the Core transaction rules.

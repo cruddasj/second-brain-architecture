@@ -7,7 +7,7 @@
 - [ ] Logical forget or revert-assisted forget
 - [ ] Source ingest or source-status decision
 - [ ] Skill or plugin lifecycle update
-- [ ] Maintenance or archive
+- [ ] Maintenance, archive or restore
 - [ ] Structure or governance change
 
 ## Transaction
@@ -31,7 +31,7 @@ List the pages and folders changed.
 
 Confirm that the destination and state-or-event classification were unambiguous. Note any sensitive information, inference, contradiction or unresolved point.
 
-For a forget operation, state whether this is archive, logical forgetting from current retrieval, revert-assisted logical forgetting, or separately authorised history rewriting. A deletion or revert does not erase ordinary Git history.
+For a forget operation, identify the mode under `Forgetting modes` in `2.core/system/source-control-policy.md`. A deletion or revert does not erase ordinary Git history.
 
 ## Behaviour ownership
 
@@ -49,7 +49,7 @@ Confirm that inherited behaviour is linked rather than copied.
 - [ ] One logical memory operation is isolated in this transaction.
 - [ ] The transaction UUID is a UUIDv4 and is reused only for this transaction.
 - [ ] State replaces one globally unique current key, or the event is timestamped and appended.
-- [ ] No silent Inbox fallback or unapproved folder creation occurred.
+- [ ] The destination follows Core routing and any new folders were authorised.
 - [ ] Existing knowledge was updated instead of duplicated where possible.
 - [ ] Every new behavioural rule has one identified authoritative owner.
 - [ ] Existing Core policy was linked to rather than restated where possible.
