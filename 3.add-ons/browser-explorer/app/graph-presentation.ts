@@ -10,7 +10,8 @@ export const themePalette = [
   "#c4c966",
   "#e1c84f",
 ];
-export const lightNodeOutline = "#404040";
+export const labelSize = { collection: 15, record: 13 };
+const lightNodeOutline = "#404040";
 const unthemedColour = "#f4f1ef";
 
 // The texture spans three node diameters. Keep the glow outside
@@ -85,11 +86,14 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
         label: "data(shortLabel)",
         color: light ? "#202336" : "#ffffff",
         "font-family": fontFamily,
-        "font-size": 13,
+        "font-size": labelSize.record,
         "font-weight": 400,
         "text-valign": "bottom",
         "text-margin-y": 10,
         "text-outline-width": 0,
+        "text-background-color": light ? "#fafbfe" : "#11111e",
+        "text-background-padding": 2,
+        "text-background-shape": "roundrectangle",
         "text-wrap": "none",
         "overlay-opacity": 0,
       },
@@ -102,7 +106,7 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
         "background-color": accent,
         "background-image": texture(accent),
         "bounds-expansion": 44,
-        "font-size": 15,
+        "font-size": labelSize.collection,
         "font-weight": 500,
         "text-margin-y": 14,
       },
@@ -204,13 +208,13 @@ export function graphElements(
     const colours = node.themeIds.map(
       (id) => themeColours.get(id) || themePalette[0],
     );
+    const title = Array.from(node.title);
     const pieSize = colours.length ? 100 / colours.length : 0;
     return {
       group: "nodes",
       data: {
         ...node,
-        shortLabel:
-          node.title.length > 24 ? `${node.title.slice(0, 22)}…` : node.title,
+        shortLabel: title.length > 50 ? title.slice(0, 50).join("") + "…" : node.title,
         themeColour: colours[0] || unthemedColour,
         ...Object.fromEntries(
           themePalette.map((_, index) => [

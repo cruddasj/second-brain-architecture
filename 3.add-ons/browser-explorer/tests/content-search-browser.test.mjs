@@ -463,6 +463,25 @@ test("graph lighting follows selection, filters and reduced motion without movin
   await expect.poll(lit).toBe(false);
   await page.getByLabel("Search all records").clear();
   await expect.poll(lit).toBe(true);
+
+  // Place an edge straight down through the default label position.
+  await graph.evaluate(el => {
+    const cy = el._cyreg.cy;
+    const node = cy.nodes(".selected").first();
+    const { x, y } = node.position();
+    node.neighborhood("node").first().position({ x, y: y + 400 });
+    cy.zoom(0.25);
+    cy.center(node);
+  });
+  await expect.poll(() => graph.evaluate(el => {
+    const cy = el._cyreg.cy;
+    const node = cy.nodes(".selected").first();
+    const label = node.renderedBoundingBox({ includeNodes: false, includeOverlays: false, includeUnderlays: false });
+    const { x, y } = node.renderedPosition();
+    const clearance = node.renderedWidth() / 2 + 5;
+    return node.numericStyle("font-size") * cy.zoom() >= 10 &&
+      (label.y2 < y - clearance || label.x2 < x - clearance || label.x1 > x + clearance);
+  })).toBe(true);
   await alpha.press("Escape");
   await expect(light).toHaveCount(0);
 });

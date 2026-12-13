@@ -3,7 +3,8 @@
 import cytoscape, { type Core, type NodeCollection, type NodeSingular } from "cytoscape";
 import { useCallback, useEffect, useRef } from "react";
 import { createDragPhysics } from "./drag-physics";
-import { lightConnections } from "./graph-light";
+import { placeLabels } from "./graph-labels";
+import { lightConnections, starField } from "./graph-light";
 import { bindGraphRotation } from "./graph-rotation";
 import type { GraphData, Point } from "./graph-types";
 import { graphElements, graphStyles } from "./graph-presentation";
@@ -105,6 +106,8 @@ export function useGraphRenderer({
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const stage = containerRef.current.parentElement;
+    stage?.style.setProperty("--stars", starField());
     const palette = getComputedStyle(containerRef.current);
     const cy = cytoscape({
       container: containerRef.current,
@@ -274,11 +277,18 @@ export function useGraphRenderer({
       needsRestore = true;
       restoreRenderer();
     };
+    // Coalesce layout, drag and pinch events. Label changes never move graph nodes.
+    let labelTimer = 0;
+    const scheduleLabels = () => {
+      window.clearTimeout(labelTimer);
+      labelTimer = window.setTimeout(() => placeLabels(cy), 65);
+    };
+    cy.on("zoom position add remove layoutstop labelsneeded", scheduleLabels);
     // Canvas labels can cache fallback glyphs while a bundled font is loading.
     const labelFont = `400 13px ${palette.fontFamily}`;
     if (!document.fonts.check(labelFont)) {
       document.fonts.load(labelFont).then(() => {
-        if (!cy.destroyed()) contextRestored();
+        if (!cy.destroyed()) { contextRestored(); scheduleLabels(); }
       }).catch(() => { /* Keep the system fallback. */ });
     }
     document.addEventListener("visibilitychange", visibilityChanged);
@@ -307,6 +317,7 @@ export function useGraphRenderer({
       resizeObserver.disconnect();
       cyRef.current = null;
       cy.destroy();
+      window.clearTimeout(labelTimer);
     };
   }, [selectNode]);
 
@@ -371,6 +382,7 @@ export function useGraphRenderer({
         );
       });
     });
+    cy.emit("labelsneeded");
   }, [interactiveIds, keyboardFocusId, neighbours, selectedId, visibleIds]);
 
   useEffect(() => {
