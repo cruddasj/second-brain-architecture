@@ -1,6 +1,6 @@
 import { storageScope } from "../offline/paths.mjs";
 
-export const palettes = ["Purple", "Blue", "Amber", "Green", "Rose"];
+export const palettes = ["Purple", "Blue", "Amber", "Green", "Rose", "Black"];
 const key = `second-brain-palette:${storageScope}`;
 
 // Run synchronously in the static document head, before the first paint.

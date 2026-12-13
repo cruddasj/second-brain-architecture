@@ -75,15 +75,17 @@ test("dark palettes persist across views and the saved repository has a status d
   await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
   await expect(page.locator(".connected-repository")).toHaveCount(0);
   const colours = new Set();
-  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green"]) {
+  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green", "Black"]) {
     await picker.selectOption(name);
     await expect(page.locator("html")).toHaveAttribute("data-palette", name);
     colours.add(await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor));
   }
-  assert.equal(colours.size, 5);
+  assert.equal(colours.size, 6);
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(page.locator(".navigation-icon").first()).toHaveCSS("color", "rgb(209, 211, 214)");
   await seed(page, snapshot([file("README.md", "# Example")]), "synthetic");
   await page.reload();
-  await expect(picker).toHaveValue("Green");
+  await expect(picker).toHaveValue("Black");
   const status = page.locator(".connected-repository");
   await expect(status).toContainText("example/notes");
   for (const width of [320, 390, 680]) {
@@ -103,7 +105,7 @@ test("dark palettes persist across views and the saved repository has a status d
   }
   assert.equal(await status.evaluate(el => getComputedStyle(el, "::before").backgroundColor), "rgb(112, 223, 184)");
   await page.goto(origin + "/");
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "Green");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Black");
   await expect(page.locator(".graph-workspace")).not.toHaveCSS("box-shadow", "none");
   await expect(page.locator(".graph-controls")).toHaveCSS("box-shadow", "none");
 });
@@ -250,7 +252,7 @@ test("inline code follows the palette while code blocks keep the body colour", a
   const page = await browser.newPage();
   await page.goto(origin + "/settings/");
   await seed(page, snapshot([file("README.md", "# Example\n\nSee `example.md`.\n\n~~~\nexample\n~~~")]));
-  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green"]) {
+  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green", "Black"]) {
     await page.goto(origin + "/settings/");
     await expect(page.locator(".connected-repository")).toBeVisible();
     await page.getByLabel("Colour palette").selectOption(name);
