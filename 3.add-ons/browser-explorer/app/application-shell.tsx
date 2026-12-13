@@ -16,7 +16,12 @@ export default function ApplicationShell({ children }: { children: ReactNode }) 
     <aside className="navigation-panel" aria-label="Application navigation">
       <div className="navigation-header">
         <button className="panel-toggle navigation-toggle" type="button" onClick={() => setNavigationOpen((open) => !open)} aria-label={navigationOpen ? "Collapse navigation panel" : "Expand navigation panel"} aria-expanded={navigationOpen}>
-          <i className="fa-solid fa-bars" aria-hidden="true" />
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+            <rect x="2" y="3.5" width="20" height="17" rx="3.5" />
+            <path d="M8.5 4v16" />
+            <path d="M5.5 4.5h2.2v15H5.5A2.5 2.5 0 0 1 3 17V7a2.5 2.5 0 0 1 2.5-2.5Z" fill="currentColor" fillOpacity=".45" stroke="none" />
+            <path className="navigation-chevron" d="m14 9 3 3-3 3" strokeLinecap="round" strokeWidth="2" />
+          </svg>
         </button><h1>Second Brain Explorer</h1>
       </div>
       <div className="navigation-content">

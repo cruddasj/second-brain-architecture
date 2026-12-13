@@ -372,6 +372,29 @@ body:has(.brain-shell) { overflow: hidden; }
   .navigation-expanded .navigation-header .navigation-toggle { margin-left: 4px; }
   .reader-workspace { padding-top: 16px; }
   .install-section { width: 100%; max-width: none; }
+  .panel-toggle.navigation-toggle {
+    width: 42px;
+    height: 42px;
+    position: relative;
+    left: -3px;
+    padding: 0;
+    border-radius: 12px;
+    border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    background: linear-gradient(145deg, var(--surface-8), var(--surface-1));
+    color: var(--primary);
+    box-shadow: inset 0 1px rgb(255 255 255 / 12%), 0 3px 8px var(--shadow);
+  }
+  .navigation-toggle:is(:hover, :focus-visible) {
+    border-color: var(--primary);
+    color: var(--text);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+  .navigation-chevron { transform-origin: 15.5px 12px; }
+  .navigation-toggle[aria-expanded="true"] .navigation-chevron { transform: scaleX(-1); }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  .navigation-toggle { transition: border-color .18s, box-shadow .18s, color .18s; }
+  .navigation-chevron { transition: transform .18s ease; }
 }
 
 @media (max-width: 900px) {

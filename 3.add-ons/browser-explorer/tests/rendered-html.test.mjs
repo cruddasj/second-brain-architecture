@@ -185,7 +185,7 @@ test("collection filter precedes search and controls use Font Awesome icons", as
     "utf8",
   );
   assert.match(graph, /className="graph-controls">\s*<select[\s\S]*?<label>/);
-  assert.match(page, /fa-solid fa-bars/);
+  assert.match(page, /className="navigation-chevron"/);
   assert.match(graph, /fa-solid fa-plus/);
   assert.match(layout, /@fortawesome\/fontawesome-free\/css\/all.min.css/);
 });
