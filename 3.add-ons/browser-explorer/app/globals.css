@@ -261,6 +261,23 @@ body:has(.brain-shell) { overflow: hidden; }
 .reader-state h3 { margin-top: 0; color: var(--text); }
 .error-state { border-color: var(--tertiary); }
 .record-shell { height: 100%; overflow: auto; }
+.record-back-top {
+  position: sticky;
+  bottom: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 12px 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  box-shadow: 0 4px 12px var(--shadow);
+  cursor: pointer;
+}
 .graph-workspace, .load-state { width: 100%; max-width: none; height: 100%; margin: 0; border-radius: 22px; }
 .graph-workspace { display: grid; grid-template-rows: minmax(0, 1fr); }
 .graph-stage-wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 315px; min-height: 0; overflow: hidden; }
@@ -518,5 +535,5 @@ body:has(.brain-shell) { overflow: hidden; }
 .disconnect-action { margin-bottom: 20px; }
 
 @media (max-width: 680px) {
-  .palette-setting select, .disconnect-action { width: 100%; }
+  .palette-setting select, .token-reminder input, .disconnect-action { width: 100%; }
 }

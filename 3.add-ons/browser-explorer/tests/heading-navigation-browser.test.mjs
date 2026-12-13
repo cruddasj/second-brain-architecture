@@ -63,7 +63,12 @@ test("contents navigation selects short final sections and resumes tracking read
     await page.getByRole("link", { name: "Last", exact: true }).click();
     await expect(active).toHaveText("Last");
     await page.waitForTimeout(100);
-    await page.locator(".record-shell").evaluate((reader) => { reader.scrollTop = 0; });
+    const top = page.getByRole("button", { name: "Back to top" });
+    await expect(top).toBeInViewport();
+    await top.click();
+    await expect(page.locator(".record-shell")).toHaveJSProperty("scrollTop", 0);
+    await expect(top).toBeHidden();
+    assert.equal(new URL(page.url()).hash, "");
     await expect(active).toHaveText("First");
     await page.locator(".record-shell").evaluate((reader) => {
       const heading = reader.querySelector("#middle");
