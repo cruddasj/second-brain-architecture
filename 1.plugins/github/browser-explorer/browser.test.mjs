@@ -306,8 +306,9 @@ test("installed shell updates preserve device data and recover from failed downl
       else if (!path.extname(file)) file += "/index.html";
       const target = new URL(file, output);
       if (!target.href.startsWith(output.href)) { response.writeHead(404).end(); return; }
-      if (failDownload && file === "favicon.svg") { response.writeHead(503).end(); return; }
+      if (failDownload === "network" && file === "favicon.svg") { response.writeHead(503).end(); return; }
       let body = await readFile(target);
+      if (failDownload === "empty-css" && file.endsWith(".css")) body = Buffer.alloc(0);
       if (file === "sw.js") body = Buffer.from(body.toString().replace('const CACHE = PREFIX + "', `const CACHE = PREFIX + "test-v${version}-`));
       if (file === "settings/index.html") body = Buffer.from(body.toString().replace("</head>", `<meta name="app-update-fixture" content="${version}"></head>`));
       const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
@@ -350,12 +351,13 @@ test("installed shell updates preserve device data and recover from failed downl
   }, scope);
   const before = await state();
   const update = page.getByRole("button", { name: "Update app", exact: true });
-  failDownload = true;
-  await update.click();
-  await page.getByText(/The app could not be downloaded/).waitFor();
-  assert.deepEqual(await state(), before);
-  assert.ok((await page.evaluate(() => caches.keys())).includes(prefix + "obsolete"));
-  assert.equal(await page.evaluate(async origin => (await (await caches.match(origin + "/favicon.svg")).text()), origin), "stale-shell");
+  for (failDownload of ["network", "empty-css"]) {
+    await update.click();
+    await page.getByText(/The app could not be downloaded/).waitFor();
+    assert.deepEqual(await state(), before);
+    assert.ok((await page.evaluate(() => caches.keys())).includes(prefix + "obsolete"));
+    assert.equal(await page.evaluate(async origin => (await (await caches.match(origin + "/favicon.svg")).text()), origin), "stale-shell");
+  }
   failDownload = false;
   await Promise.all([page.waitForEvent("load"), update.click()]);
   await page.getByRole("heading", { name: "Connected to example/brain" }).waitFor();

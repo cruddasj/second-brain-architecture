@@ -31,16 +31,26 @@ async function files(directory) {
 }
 const assets = (await files("out")).filter(file => !file.endsWith(".map") && !file.endsWith("sw.js"));
 const digest = createHash("sha256");
-for (const file of assets.sort()) digest.update(await readFile(file));
+const assetUrl = file => appPath("/" + path.relative("out", file).split(path.sep).join("/"));
+const styles = {};
+for (const file of assets.sort()) {
+  const bytes = await readFile(file);
+  digest.update(bytes);
+  if (file.endsWith(".css")) {
+    styles[assetUrl(file)] = "sha256-" + createHash("sha256").update(bytes).digest("base64");
+  }
+}
 const version = digest.digest("hex").slice(0, 16);
-const urls = assets.map(file => appPath("/" + path.relative("out", file).split(path.sep).join("/")));
+const urls = assets.map(assetUrl);
 await writeFile("out/sw.js", `
 const PREFIX = ${JSON.stringify("second-brain-shell:" + storageScope + ":")};
 const CACHE = PREFIX + "${version}";
 const BASE = ${JSON.stringify(appPath("/"))};
 const ASSETS = ${JSON.stringify(urls)};
+// Refuse empty or corrupt stylesheets before replacing a working offline shell.
+const STYLES = ${JSON.stringify(styles)};
 const removeOldShells = () => caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key))));
-const downloadShell = () => caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: "no-store" }))));
+const downloadShell = () => caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: "no-store", integrity: STYLES[url] }))));
 self.addEventListener("install", event => event.waitUntil(downloadShell()));
 self.addEventListener("activate", event => event.waitUntil(Promise.all([removeOldShells(), self.clients.claim()])));
 let refreshInProgress;
