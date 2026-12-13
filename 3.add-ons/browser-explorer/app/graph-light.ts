@@ -1,7 +1,7 @@
 import type { Core } from "cytoscape";
 import type { Point } from "./graph-types";
 
-const waveDuration = 1500;
+const waveDuration = 2000;
 
 // Draw behind Cytoscape so labels, hit targets and saved positions stay intact.
 export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string) {
