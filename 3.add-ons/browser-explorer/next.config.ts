@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -8,11 +10,25 @@ const plugin = registry.plugins.find((item: { id: string }) => item.id === "befe
 const candidate = plugin && path.join(pluginRoot, plugin.path, "browser-explorer/adapter.mjs");
 const adapter = candidate && fs.existsSync(candidate) ? candidate : path.resolve("offline/adapter.mjs");
 
+// Stamp the application at build time, independently of the connected notes.
+function git(...args: string[]) {
+  return spawnSync("git", args, { encoding: "utf8" }).stdout?.trim() || "";
+}
+const revision = git("log", "-1", "--format=%H", "--", ".");
+const source = plugin && path.join(pluginRoot, plugin.path, "browser-explorer/source.cjs");
+const sourceUrl = revision && source && fs.existsSync(source)
+  ? createRequire(path.resolve("next.config.ts"))(source)(git("remote", "get-url", "origin"), revision)
+  : "";
+
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 if (basePath && !/^\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*$/.test(basePath)) throw new Error("Invalid application base path");
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  env: {
+    NEXT_PUBLIC_EXPLORER_VERSION: revision.slice(0, 5),
+    NEXT_PUBLIC_EXPLORER_SOURCE: sourceUrl,
+  },
   output: "export",
   basePath,
   trailingSlash: true,

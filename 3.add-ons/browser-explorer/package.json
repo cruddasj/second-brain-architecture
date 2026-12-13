@@ -21,6 +21,10 @@
     "lint": "eslint . --ignore-pattern .next"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/open-sans": "5.3.1",
+    "@fontsource-variable/roboto": "5.3.1",
+    "@fontsource/lato": "5.3.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "cytoscape": "^3.35.1",
     "entities": "7.0.1",

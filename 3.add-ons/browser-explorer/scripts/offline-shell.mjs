@@ -6,6 +6,9 @@ import { appPath, storageScope } from "../offline/paths.mjs";
 
 // Generated local/demo data must never be shipped in the static application.
 for (const file of ["brain-data.json", "demo-brain-data.json"]) await rm(path.join("out", file), { force: true });
+const fonts = ["@fontsource-variable/roboto", "@fontsource-variable/open-sans", "@fontsource/lato", "@fontsource-variable/dm-sans"];
+const licenses = await Promise.all(fonts.map(name => readFile(`node_modules/${name}/LICENSE`, "utf8")));
+await writeFile("out/font-licenses.txt", licenses.join("\n\n"));
 const icon = await readFile("public/favicon.svg");
 // The Apple touch icon keeps its opaque background; standard launcher icons do not.
 await sharp(icon).resize(192, 192).flatten({ background: "#ffffff" }).png().toFile("out/icon-192.png");

@@ -1,6 +1,11 @@
 import { appPath } from "../offline/paths.mjs";
 import type { Metadata, Viewport } from "next";
 import "@fortawesome/fontawesome-free/css/all.min.css";
+import "@fontsource-variable/roboto";
+import "@fontsource-variable/open-sans";
+import "@fontsource/lato/400.css";
+import "@fontsource/lato/700.css";
+import "@fontsource-variable/dm-sans";
 import "./globals.css";
 import "./graph-mobile.css";
 import { paletteScript } from "./palette";

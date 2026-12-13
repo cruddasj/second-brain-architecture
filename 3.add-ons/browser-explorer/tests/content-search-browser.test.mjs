@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
@@ -52,18 +52,19 @@ async function preview(t) {
   return { browser, origin };
 }
 
-test("Amber is applied before the application bundles load", async (t) => {
+test("Blue is applied before the application bundles load", async (t) => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ serviceWorkers: "block" });
   await page.goto(origin + "/connection/");
   await page.waitForURL(origin + "/settings/");
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
-  await page.getByLabel("Colour palette").selectOption("Amber");
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "Amber");
+  await expect(page.locator("html")).toHaveAttribute("data-background", "Dark");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Silver");
+  await page.getByLabel("Colour palette").selectOption("Blue");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Blue");
   await page.route("**/*.js*", route => route.abort());
   for (const path of ["/markdown/", "/", "/settings/"]) {
     await page.goto(origin + path);
-    assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(27, 17, 10)");
+    assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(7, 19, 36)");
   }
 });
 
@@ -72,18 +73,18 @@ test("light background persists independently across palettes and routes", async
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   await page.goto(origin + "/settings/");
   const picker = page.getByLabel("Colour palette");
-  await page.evaluate(scope => localStorage.setItem(`second-brain-palette:${scope}`, "Rose"), storageScope);
+  await page.evaluate(scope => localStorage.setItem(`second-brain-palette:${scope}`, "Amber"), storageScope);
   await page.reload();
-  await expect(picker).toHaveValue("Purple");
-  await expect(picker.locator("option")).toHaveText(["Purple", "Blue", "Amber", "Black", "Silver"]);
+  await expect(picker).toHaveValue("Silver");
+  await expect(picker.locator("option")).toHaveText(["Purple", "Blue", "Black", "Silver"]);
   await page.getByRole("radio", { name: "Light" }).check();
   const accents = new Set();
-  for (const name of ["Purple", "Blue", "Amber", "Black", "Silver"]) {
+  for (const name of ["Purple", "Blue", "Black", "Silver"]) {
     await picker.selectOption(name);
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 245, 248)");
     accents.add(await page.locator(".navigation-icon").first().evaluate(el => getComputedStyle(el).color));
   }
-  assert.equal(accents.size, 5);
+  assert.equal(accents.size, 4);
   await page.goto(origin + "/markdown/");
   await expect(page.locator("html")).toHaveAttribute("data-background", "Light");
   await page.goto(origin + "/settings/");
@@ -98,19 +99,56 @@ test("font choices apply immediately and persist independently of colour", async
   const page = await browser.newPage({ viewport: { width: 320, height: 760 } });
   await page.goto(origin + "/settings/");
   const picker = page.getByLabel("Font", { exact: true });
-  await expect(picker).toHaveValue("Roboto");
-  for (const name of ["System", "Segoe UI", "Verdana", "Trebuchet MS", "Arial"]) {
+  const fonts = ["System", "Roboto", "Open Sans", "Lato", "DM Sans"];
+  await expect(picker.locator("option")).toHaveText(fonts);
+  await expect(picker).toHaveValue("Open Sans");
+  await page.evaluate(scope => localStorage.setItem(`second-brain-font:${scope}`, "Arial"), storageScope);
+  await page.reload();
+  await expect(picker).toHaveValue("Open Sans");
+  for (const name of fonts) {
     await picker.selectOption(name);
     const family = await picker.evaluate(el => getComputedStyle(el).fontFamily);
-    assert.equal(family.split(",")[0].replaceAll('"', ""), name === "System" ? "system-ui" : name);
+    const primary = family.split(",")[0].replaceAll('"', "").replace(/ Variable$/, "");
+    assert.equal(primary, name === "System" ? "system-ui" : name);
+    if (name !== "System") {
+      const loaded = await page.evaluate(async stack => (await document.fonts.load(`400 16px ${stack}`, "Explorer")).length, family);
+      assert.ok(loaded > 0, `${name} loads a bundled font face`);
+    }
     assert.ok(await page.locator(".palette-setting").evaluate(el => el.scrollWidth <= el.clientWidth));
   }
   await page.getByRole("radio", { name: "Light" }).check();
   await page.goto(origin + "/markdown/");
-  await expect(page.locator("body")).toHaveCSS("font-family", /Arial/);
+  await expect(page.locator("body")).toHaveCSS("font-family", /DM Sans/);
   await page.goto(origin + "/settings/");
-  await expect(picker).toHaveValue("Arial");
+  await expect(picker).toHaveValue("DM Sans");
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+});
+
+test("desktop navigation shows the explorer revision while mobile keeps only the active fill", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 1200, height: 650 } });
+  await page.goto(origin + "/settings/");
+  const toggle = page.locator(".navigation-toggle");
+  const footer = page.locator(".navigation-version");
+  const revision = spawnSync("git", ["log", "-1", "--format=%H", "--", "."], { cwd: addon, encoding: "utf8" }).stdout?.trim();
+  await expect(footer).toBeHidden();
+  const start = await toggle.boundingBox();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(footer).toBeVisible();
+  assert.deepEqual(await toggle.boundingBox(), start);
+  assert.ok(await toggle.locator("img").evaluate(img => img.naturalWidth > 0));
+  if (revision) {
+    await expect(footer).toHaveText(`Version: ${revision.slice(0, 5)}`);
+    const link = footer.locator("a");
+    if (await link.count()) assert.ok((await link.getAttribute("href")).includes(revision));
+  } else await expect(footer).toHaveText("Local");
+  await page.setViewportSize({ width: 390, height: 740 });
+  await expect(toggle).toBeHidden();
+  await expect(footer).toBeHidden();
+  const active = page.locator('.application-menu a[aria-current="page"]');
+  await expect(active).toHaveCSS("background-image", "none");
+  await expect(active).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
 test("dark palettes persist across views and the saved repository has a status dot", async (t) => {
@@ -118,10 +156,10 @@ test("dark palettes persist across views and the saved repository has a status d
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   await page.goto(origin + "/settings/");
   const picker = page.getByLabel("Colour palette");
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "Silver");
   await expect(page.locator(".connected-repository")).toHaveCount(0);
   const colours = new Set();
-  for (const name of ["Purple", "Blue", "Amber", "Silver", "Black"]) {
+  for (const name of ["Purple", "Blue", "Silver", "Black"]) {
     await picker.selectOption(name);
     await expect(page.locator("html")).toHaveAttribute("data-palette", name);
     const background = await page.locator(".brain-shell").evaluate(el => getComputedStyle(el).background);
@@ -129,7 +167,7 @@ test("dark palettes persist across views and the saved repository has a status d
     if (name === "Silver") assert.match(background, /radial-gradient/);
     if (name === "Black") await expect(page.locator(".brain-shell")).toHaveCSS("background-image", "none");
   }
-  assert.equal(colours.size, 5);
+  assert.equal(colours.size, 4);
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
   await expect(page.locator(".navigation-icon").first()).toHaveCSS("color", "rgb(209, 211, 214)");
   await seed(page, snapshot([file("README.md", "# Example")]), "synthetic");
@@ -301,7 +339,7 @@ test("inline code follows the palette while code blocks keep the body colour", a
   const page = await browser.newPage();
   await page.goto(origin + "/settings/");
   await seed(page, snapshot([file("README.md", "# Example\n\nSee `example.md`.\n\n~~~\nexample\n~~~")]));
-  for (const name of ["Purple", "Blue", "Amber", "Silver", "Black"]) {
+  for (const name of ["Purple", "Blue", "Silver", "Black"]) {
     await page.goto(origin + "/settings/");
     await expect(page.locator(".connected-repository")).toBeVisible();
     await page.getByLabel("Colour palette").selectOption(name);
@@ -373,7 +411,8 @@ test("graph lighting follows selection, filters and reduced motion without movin
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(origin + "/settings/");
-  await page.getByLabel("Colour palette").selectOption("Amber");
+  await page.getByLabel("Colour palette").selectOption("Blue");
+  await page.getByLabel("Font", { exact: true }).selectOption("DM Sans");
   await seed(page, snapshot([
     file("2.core/knowledge/one.md", "# Alpha"),
     file("2.core/knowledge/two.md", "# Beta"),
@@ -388,6 +427,7 @@ test("graph lighting follows selection, filters and reduced motion without movin
   const light = page.locator(".graph-light");
   const alpha = page.getByRole("button", { name: /^Alpha\./ });
   await expect(alpha).toBeAttached();
+  assert.match(await graph.evaluate(el => el._cyreg.cy.nodes().first().style("font-family")), /DM Sans/);
   const positions = () => graph.evaluate(el => el._cyreg.cy.nodes().map(n => n.position()));
   const before = await positions();
   const bounds = await graph.evaluate(el => el._cyreg.cy.nodes().renderedBoundingBox());
@@ -404,7 +444,7 @@ test("graph lighting follows selection, filters and reduced motion without movin
   assert.deepEqual(await graph.evaluate(el => {
     const cy = el._cyreg.cy;
     return [cy.nodes(".dimmed").map(n => n.data("title")), cy.edges(".connected").style("line-color")];
-  }), [["Beta"], "rgb(255,202,134)"]);
+  }), [["Beta"], "rgb(160,210,255)"]);
 
   const pixels = () => light.evaluate(el => el.toDataURL());
   const initial = await pixels();

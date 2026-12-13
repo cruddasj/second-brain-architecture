@@ -78,7 +78,7 @@ test("production build renders the graph-focused explorer shell", async () => {
   );
   assert.match(html, /<title>Second Brain Explorer<\/title>/);
   assert.doesNotMatch(html, /Private knowledge workspace|Collapse menu/);
-  assert.match(html, /<h1>Second Brain Explorer<\/h1>/);
+  assert.match(html, /<h1>Second Brain <span>Explorer<\/span><\/h1>/);
   assert.match(html, /Knowledge graph/);
   assert.doesNotMatch(html, /Switch to (?:dark|light) mode/);
   assert.doesNotMatch(html, /Read-only Core records|class="brand-mark"/);
@@ -558,7 +558,7 @@ test("knowledge graph labels use the legend font stack", async () => {
   );
   assert.match(
     css,
-    /body \{[^}]*font-family: Roboto, "Segoe UI", Arial, sans-serif/,
+    /body \{[^}]*font-family: system-ui, sans-serif/,
   );
   assert.match(graph, /"font-family": fontFamily/);
   assert.match(graph, /palette\.fontFamily/);
