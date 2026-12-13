@@ -1,56 +1,56 @@
 ---
 title: Operating rules
 type: system
-updated: 2026-12-11
+updated: 2026-12-13
 ---
 
 # Operating rules
 
-This is the detailed workflow for operating against the second brain. Use the [Core README](../README.md) and [index](../index.md) to browse saved knowledge.
-
-The [Core contract](../CONTRACT.md) defines the invariants. This page does not repeat the detailed routing, freshness, source-control, record-relationship or theme policies.
+Follow the [Core contract](../CONTRACT.md) for authority and task selection.
 
 ## Read workflow
 
-For architecture-only tasks, load the applicable policies and implementation files without loading saved personal knowledge. Instruction reuse follows the [contract's task context](../CONTRACT.md#task-context).
+Leave personal knowledge unloaded for architecture-only tasks. Use these
+steps for saved knowledge.
 
-For a question that may depend on saved knowledge, first check whether an optional retrieval interface is available. Prefer it when it can return the required context from a verified canonical revision. Use plain Markdown browsing below when it is unavailable or to fill gaps in its coverage. Treat previews as discovery only; a budget must never silently truncate a claim or its qualifications.
+1. Verify the canonical commit once per task. Use it for all lookups. Recheck
+   for a new task, a latest-state request or a known change. Refresh affected
+   context together. Consider proposals only on request.
+2. Read `2.core/memory/core.md`. Prefer optional retrieval at that revision
+   when available and sufficient. For Markdown fallback or gaps, search by
+   subject or key or use the relevant part of `2.core/index.md`. Consult
+   [directory](directory.md) for unclear ownership. Previews only locate records.
+3. Read the authoritative record's metadata, introduction and **all
+   non-history sections**, including custom sections and child headings.
+   For current answers, either method may skip only irrelevant H2 sections
+   named `Event log`, `Source-note event log` or `Change notes`. Keep later
+   sections and referenced definitions. Load history for historical questions
+   or whenever it could qualify a claim, resolve a conflict or supply evidence.
+   If unsure or unable to select complete sections, read the full record.
+4. Preserve conditions, shared context, uncertainty, open questions and source
+   references. Follow dependencies that could change the answer and linked
+   sources for exact evidence. Resolve gaps or truncation before relying on a
+   claim. Use current state for what is true now and events for history.
+   Report contradictions, omitted history, missing evidence or no saved answer.
 
-Verify the canonical revision once at the start of a read task and reuse that immutable revision for its related lookups. Verify again for a new task, an explicit request for the latest state, or a known canonical change; refresh affected context together rather than silently mixing revisions. This does not replace the [freshness check before persistence](source-control-policy.md#remember-transaction).
-
-Both retrieval paths must include cross-topic context from `2.core/memory/core.md`, the authoritative claim's conditions, shared context, uncertainty, questions and source references. Follow dependencies when they could change the answer and read relevant linked sources when exact evidence matters. Answer from current state, use events to explain history, surface contradictions, and report unavailable evidence, omitted history or a silent repository. Ignore branches and pull requests unless the user asks about proposed work.
-
-For plain Markdown browsing:
-
-1. Read `2.core/memory/core.md` for cross-topic context.
-2. Use the relevant section of `2.core/index.md`, or search for the requested subject or state key, to locate its authoritative record. Read the whole index only when the scope requires it.
-3. Read the authoritative record. Load `2.core/system/directory.md` only when its location or ownership is unclear.
-4. Follow the shared context and evidence requirements above.
+A read never replaces [pre-save checks](../CONTRACT.md#write-context).
 
 ## Save gate
 
-Proceed with a write only when all of these are clear:
+Require explicit user authority, exact content and target, one clear home,
+state or event classification, separate relationship and theme decisions,
+and safe, necessary retention. Never infer consent from conversation or uploads.
+Ask one focused question about any material uncertainty.
 
-1. the user explicitly asked for a repository save or change;
-2. the exact content and target are understood;
-3. one authoritative destination is clearly correct;
-4. state-versus-event classification is clear;
-5. direct record-relationship handling is clear;
-6. theme handling is clear;
-7. the content is safe and necessary to retain; and
-8. the requested operation is not being inferred from a discussion, answer or upload.
-
-Ask one focused question when a missing answer would materially change the result.
-
-A task definition cannot satisfy the Save gate by itself. A scheduled or unattended write requires either a current explicit instruction or standing authority that the user granted separately for that deployed second brain. Bundled public task files must not contain instance-specific grants of authority. Any standing grant remains bounded by the task's documented scope, but the task cannot create or widen that grant.
+Unattended writes require a current instruction or separately granted standing
+authority for that instance, within the task's scope. Never put instance grants
+in bundled tasks.
 
 ## Unattended ambiguity
 
-If the Save gate would require a focused question but the invocation is scheduled or otherwise non-interactive and no user is available, do not write.
-
-Return a clearly labelled pending decision in the invocation report. Include the unresolved question and, when known, the proposed destination or operation. Do not create or update repository content merely to record that pending decision.
-
-If the invoking system retains reports, it may surface the pending decision for the next interactive review. Provider-specific retention, notification and follow-up behaviour belongs outside Core.
+If a question is needed and nobody can answer, make no repository change.
+Report a **pending decision** with the question and any known destination or
+operation. Provider-specific retention and follow-up stay outside Core.
 
 ## Authorised save workflow
 
@@ -84,15 +84,13 @@ If the invoking system retains reports, it may surface the pending decision for 
     checks. Resolve any errors or differences before editing.
 12. Run `python 2.core/scripts/check_second_brain.py` and inspect the complete diff.
 13. Persist one focused change using the source-control policy.
-14. Return the save confirmation as the final step of the transaction. The write is not complete from the user's perspective until this receipt has been returned.
-
-A connected tool, conversation memory or local edit cannot substitute for canonical repository persistence.
+14. Finish with the save confirmation.
 
 ## Save confirmation format
 
-This format is mandatory after every attempted authorised save. Do not replace it with a conversational confirmation or provider-specific write response.
-
-After attempting to record information, return only these sections in this order:
+After every attempted save return only the following sections in order.
+Status is mandatory. Omit inapplicable caveats and ask only questions
+material to the knowledge recorded. Tool responses cannot replace this receipt.
 
 ```text
 ## Status
@@ -109,9 +107,8 @@ Commit: <browser-openable commit link>
 <no more than three questions>
 ```
 
-Always include `Status`. Under it, include only the result, transaction ID, commit link and, after one blank line, the short confirmation notice. Use only `Successful` or `Failed` as the result.
-
-Include `Caveats` only when caveats apply. Include `Open questions` only when answers would materially affect the overall knowledge being recorded. Do not add confirmation prose outside these sections.
+Use only `Successful` or `Failed` as the result. Keep the blank line before
+the notice.
 
 ## Source ingestion
 

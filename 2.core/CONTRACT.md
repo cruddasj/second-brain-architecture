@@ -1,57 +1,51 @@
 # Second-brain operating contract
 
-Start with [AGENTS.md](AGENTS.md). Core owns these rules and the linked
-procedures. Plugins and Add-ons cannot override them.
+Start with [AGENTS.md](AGENTS.md). Core owns the linked procedures.
 
 ## Core invariants
 
-- Follow the user's current explicit instruction, then this contract and its
-  policies, canonical saved knowledge, approved sources and optional Plugin
-  guidance, in that order.
-- Only the configured remote default branch is remembered. Chats, local edits,
-  topic branches and open pull requests are outside canonical knowledge.
-- Default to read-only. Write only on explicit instruction to remember, save,
-  record, add, update, correct or remove information. Discussion, research,
-  recommendations, links and uploads grant no authority.
-- Bundled tasks can limit separately granted standing authority. Their
-  presence, installation, scheduling or invocation cannot grant it.
-- Keep Core knowledge, instructions and processes in plain text, usable without
-  any particular provider, product, model, API, SDK or managed memory service.
-- Replace current state in one authoritative home and link to it elsewhere.
-  Append dated events. Keep only what retrieval needs, including source,
-  date and transaction lineage.
+- Follow the current explicit user instruction, then the Core contract and
+  policies, canonical knowledge, approved sources and optional Plugin guidance.
+  Plugins and Add-ons cannot override Core.
+- Only the configured remote default branch is remembered.
+- Default to read-only. Require explicit authority to save or change anything.
+  Discussion, research, recommendations, links and uploads grant none.
+  Bundled tasks can restrict a separate standing grant but never confer one.
+- Keep Core in plain text, independent of providers, products, models, APIs,
+  SDKs and managed memory.
+- Replace state in one authoritative home. Link elsewhere. Append dated events.
+  Retain only useful content with source, date and transaction lineage.
 - Never store secrets or authentication material. Minimise sensitive and
-  third-party personal information.
-- Ask about material uncertainty in destination, state versus event, direct
-  relationships, themes, safety or operation. Confirm the exact target and
-  mode before destructive or privacy-sensitive changes. Without a user, follow
+  third-party data. Confirm exact target and mode for destructive or
+  privacy-sensitive changes. Ask about material ambiguity or follow
   [unattended ambiguity](system/operating-rules.md#unattended-ambiguity).
-- Every attempted save requires a [receipt](system/operating-rules.md#save-confirmation-format).
-  Report the transaction UUID and actual commit. Distinguish proposals from
-  commits reachable on the remote default branch. Integrations may adapt
-  presentation only if they preserve these distinctions, fields and statuses.
+- Every save attempt requires a [receipt](system/operating-rules.md#save-confirmation-format).
+  Preserve fields, statuses, transaction UUID, actual commit and the distinction
+  between proposed and canonical changes in every integration.
 
 ## Task context
 
-Combine all matching routes and their required references. Load the governing
-section before acting on any new concern. Read the full file if selection is
-unavailable or context is incomplete. Routing never waives a rule.
+Combine matching routes. Load each required section once, including its
+subsections unless excluded. Load applicable references before acting.
+Recheck routes as scope changes. Read whole files if selection is unreliable
+or context incomplete. Routing never waives a rule.
 
-Reuse instructions from this session only after verifying they are unchanged
-on the canonical branch by file hash or equivalent evidence. If the branch
-advances, check the relevant files. Reload changed, missing or truncated
-instructions. Summaries and caches carry no authority.
+Reuse complete instructions already in this session at the same verified
+canonical commit. If it advances, verify relevant file hashes or equivalent
+evidence before reuse. Reload changed, missing or truncated text. Summaries
+and caches have no authority.
 
 ### Common tasks
 
-| Task | Required context |
-| --- | --- |
-| Answer from saved knowledge | [Read workflow](system/operating-rules.md#read-workflow), cross-topic memory and authoritative record with relevant context |
-| Prepare any repository change | [Write context](#write-context) |
-| Save or update knowledge | [Write context](#write-context) and [knowledge save context](#knowledge-save-context) |
-| Ingest or cite sources | [Source ingestion](system/operating-rules.md#source-ingestion), [source register](system/source-register.md), [reference policy](system/source-reference-policy.md) and selected adapter |
-| Decisions, corrections, archiving, forgetting, reviews, audits or compaction | [Specialist tasks](#specialist-tasks) |
-| Architecture, tasks, Plugins, Add-ons, sync, migration, publishing or export | [Specialist tasks](#specialist-tasks) |
+- Answer from saved knowledge using the [read workflow](system/operating-rules.md#read-workflow).
+- For any change load [write context](#write-context). For knowledge saves
+  and updates also load [knowledge save context](#knowledge-save-context).
+- To ingest or cite sources load [ingestion](system/operating-rules.md#source-ingestion),
+  [register](system/source-register.md), [reference policy](system/source-reference-policy.md)
+  and selected adapter.
+- Use [specialist tasks](#specialist-tasks) for decisions, corrections,
+  archiving, forgetting, reviews, audits, compaction, architecture, tasks,
+  Plugins, Add-ons, sync, migration, publishing or export.
 
 ### Specialist tasks
 
@@ -70,31 +64,43 @@ instructions. Summaries and caches carry no authority.
 
 ### Knowledge save context
 
-Every knowledge save requires these policies.
+Every knowledge save requires the following checks.
 
-- Read the [opening routing rule](system/directory.md#directory-and-routing), [Authoritative knowledge routes](system/directory.md#authoritative-knowledge-routes) and [Naming](system/directory.md#naming). Add [Common ambiguities](system/directory.md#common-ambiguities) when ownership is unclear.
-- Read the [freshness policy](system/freshness-policy.md) except the audit procedure.
-- Read the full [record relationship policy](system/record-relationship-policy.md) for creation, reciprocity, boundaries and save checks.
-- Read [Theme model](system/theme-and-decision-policy.md#theme-model), [Theme selection during a write](system/theme-and-decision-policy.md#theme-selection-during-a-write) and [Reciprocal content-link rule](system/theme-and-decision-policy.md#reciprocal-content-link-rule).
-
-Load [Evidence and navigation routes](system/directory.md#evidence-and-navigation-routes) when writing sources, indexes or themes, and [System and lifecycle routes](system/directory.md#system-and-lifecycle-routes) for those destinations.
-
-A new-theme proposal also needs [Emergent-theme proposal](system/theme-and-decision-policy.md#emergent-theme-proposal). Follow the specialist route for decisions. Changing browser inclusion needs the [Dashboard publication gate](system/theme-and-decision-policy.md#dashboard-publication-gate).
+- [Directory](system/directory.md) introduction and authoritative routes.
+  Add Naming for new or changed names, paths or keys, Common ambiguities
+  for uncertain ownership and the relevant route for evidence, navigation,
+  system or lifecycle destinations.
+- [Freshness](system/freshness-policy.md#classify-before-writing) from Classify before writing through
+  One authoritative state home. Read State update workflow for state and
+  Event workflow for events. Load both for mixed changes, including state
+  updates that preserve the former value as an event.
+- [Record relationships](system/record-relationship-policy.md) in full.
+- [Themes](system/theme-and-decision-policy.md#theme-model) from Theme model through
+  Theme selection during a write. Include Reciprocal content-link rule for
+  existing or intended associations, Emergent-theme proposal for new themes
+  and Dashboard publication gate for browser inclusion changes.
+  Follow the specialist route for decisions.
 
 ### Write context
 
-Before any repository change, read the following.
+Read these sections and files before editing.
 
-- [Save gate](system/operating-rules.md#save-gate) through [Save confirmation format](system/operating-rules.md#save-confirmation-format), plus [Privacy and safety](system/operating-rules.md#privacy-and-safety).
-- Source-control [checkpoints](system/source-control-policy.md#canonical-checkpoints), [write route](system/source-control-policy.md#default-write-route), [transaction identity](system/source-control-policy.md#transaction-identity), [remember transaction](system/source-control-policy.md#remember-transaction) and [concurrency and safety](system/source-control-policy.md#concurrency-and-safety).
-- Each current destination file immediately before editing. For the Activity Log,
-  use the read options in the authorised save workflow.
+- [Operating rules](system/operating-rules.md#save-gate) from Save gate
+  through Save confirmation format, plus Privacy and safety. Skip
+  Unattended ambiguity only for interactive work.
+- [Source control](system/source-control-policy.md#canonical-checkpoints) Canonical checkpoints,
+  Default write route, Transaction identity through Transaction referential
+  integrity, Remember transaction and Concurrency and safety. Include
+  Validator coverage only when investigating checks and Legacy transaction
+  IDs only for migration.
+- Each full current destination immediately before editing, with the Activity
+  Log options in step 11. A partial read for answering never suffices.
+- For new or restructured records, [record structure](system/record-structure-policy.md)
+  from Reading order through Precise links, plus Validated frontmatter and
+  Cohesion and growth. Include Wikilinks when used or affected. Include
+  Orphan checks for unlinked records or warnings.
 
-Check canonical branch freshness before persistence. Follow the [authorised write outcome](#authorised-write-outcome).
-
-When creating or restructuring a record, use the [record structure policy](system/record-structure-policy.md) for readable order, stable identity and precise links.
-
-The [index](index.md) lists policies. The repository README is optional orientation.
+Follow the [authorised write outcome](#authorised-write-outcome).
 
 ### Shared Core interfaces
 
@@ -106,11 +112,9 @@ Follow the [integration design policy](system/integration-design-policy.md). Lin
 
 ## Authorised write outcome
 
-Follow the [authorised save workflow](system/operating-rules.md#authorised-save-workflow) and [source-control policy](system/source-control-policy.md#remember-transaction). Validate with `python 2.core/scripts/check_second_brain.py`. Keep one transaction and report proposed or canonical status.
-
-Log each instance change, including private architecture syncs. Leave the
-Activity Log unchanged only for verified public architecture maintenance
-under step 11. Failed validation, required logging or persistence blocks completion.
+Complete the [save workflow](system/operating-rules.md#authorised-save-workflow)
+and [persistence checks](system/source-control-policy.md#remember-transaction).
+Failed validation, required logging or persistence blocks completion.
 
 ## Layer boundaries
 
