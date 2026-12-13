@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { storageScope } from "../offline/paths.mjs";
 import { downloadSnapshot } from "repository-adapter";
+import { collectImages } from "../offline/reader-markdown.mjs";
 import { buildBrainData } from "../offline/snapshot.mjs";
 import { readState, saveState, updateConnection } from "../offline/storage.mjs";
 import type { Snapshot, Connection } from "../offline/types";
@@ -93,6 +94,7 @@ export default function BrainProvider({ children }: { children: ReactNode }) {
         onTokenExpiry: value => { expiresAt = value; },
         repository,
         token,
+        collectImages,
         previous: state.snapshot,
         onProgress: setMessage,
         signal: AbortSignal.timeout(5 * 60 * 1000),

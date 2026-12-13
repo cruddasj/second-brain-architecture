@@ -13,8 +13,9 @@ const highlightStyles = `
 ::highlight(record-search-active) { background-color: #f5c451; color: #1b1509; text-decoration: underline; }
 `;
 
-export default function RecordSearch({ markdown, resolveLink, children }: {
+export default function RecordSearch({ markdown, resolveLink, resolveImage, children }: {
   markdown: string;
+  resolveImage: (href: string) => string | undefined;
   resolveLink: (href: string) => string | undefined;
   children: (content: ReactNode) => ReactNode;
 }) {
@@ -81,6 +82,6 @@ export default function RecordSearch({ markdown, resolveLink, children }: {
       </div>
       <button type="button" className="record-search-toggle" aria-expanded={expanded} aria-controls={fieldsId} onClick={toggleSearch}><i className="fa-solid fa-magnifying-glass" aria-hidden="true" /><span>{expanded ? "Hide search" : "Show search"}</span></button>
     </div>
-    {children(<div ref={content}><MarkdownContent markdown={markdown} resolveLink={resolveLink} /></div>)}
+    {children(<div ref={content}><MarkdownContent markdown={markdown} resolveLink={resolveLink} resolveImage={resolveImage} /></div>)}
   </div>;
 }

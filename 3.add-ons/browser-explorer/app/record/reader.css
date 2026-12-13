@@ -1,0 +1,14 @@
+.markdown-content img { max-width: 100%; height: auto; }
+.markdown-content .load-image { color: var(--primary); text-decoration: underline; cursor: pointer; }
+.markdown-content blockquote > :last-child { margin-bottom: 0; }
+.markdown-content [data-alert] {
+  --accent: #94caff;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-1));
+  color: var(--text);
+}
+.markdown-content [data-alert="tip"] { --accent: #84dfae; }
+.markdown-content [data-alert="important"] { --accent: #d1adff; }
+.markdown-content [data-alert="warning"] { --accent: #ffcf78; }
+.markdown-content [data-alert="caution"] { --accent: #ff9c9c; }
+.markdown-content .alert-title { display: block; margin-bottom: 8px; color: var(--accent); }

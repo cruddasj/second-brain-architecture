@@ -1,11 +1,8 @@
-import type { ReactNode } from "react";
-import {
-  headingText,
-  parseWikilink,
-  parseMarkdown,
-  type List,
-  type ListItem,
-} from "../../markdown-parser";
+import { Fragment, useMemo, type ReactNode } from "react";
+import { decodeHTMLStrict } from "entities";
+import type { MarkedToken, Token, Tokens } from "marked";
+import { headingText, parseMarkdown, type ReaderHeading } from "../../markdown-parser";
+import ReaderImage from "./reader-image";
 
 export {
   headingDefinition,
@@ -18,10 +15,9 @@ export {
 
 type ResolveLink = (href: string) => string | undefined;
 type MetadataItem = {
-  description: string;
-  metadata: { label: string; value: string }[];
+  description: Token[];
+  metadata: { label: string; value: Token[] }[];
 };
-type TaskItem = { checked: boolean; text: string };
 type MetadataKind = "state" | "event";
 
 const metadataFormats = {
@@ -37,71 +33,44 @@ const metadataFormats = {
   },
 };
 
-function renderInline(text: string, resolveLink: ResolveLink): ReactNode[] {
-  const pattern =
-    /(`+[^`]*`+|(?<![!\\])\[\[[^\]\n]+\]\]|\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|__[^_]+__|(?<!\*)\*[^*]+\*(?!\*)|(?<!_)_[^_]+_(?!_))/g;
-  return text
-    .split(pattern)
-    .filter(Boolean)
-    .map((part, index) => {
-      const wiki = parseWikilink(part);
-      if (wiki) {
-        const href = resolveLink(part);
-        return href ? <a key={index} href={href} rel="noreferrer">{wiki.label}</a>
-          : <span key={index} title="Unresolved or ambiguous note link">{wiki.label}</span>;
-      }
-      const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-      if (link)
-        return (
-          <a key={index} href={resolveLink(link[2])} rel="noreferrer">
-            {link[1]}
-          </a>
-        );
-      if (part.startsWith("`"))
-        return <code key={index}>{part.slice(1, -1)}</code>;
-      if (part.startsWith("**") || part.startsWith("__"))
-        return <strong key={index}>{part.slice(2, -2)}</strong>;
-      if (part.startsWith("*") || part.startsWith("_"))
-        return <em key={index}>{part.slice(1, -1)}</em>;
-      return part;
-    });
+// Strip reader-specific prefixes without losing reference links or formatting.
+function withoutPrefix(tokens: Token[], length: number) {
+  const [first, ...rest] = tokens;
+  if (first?.type !== "text") return tokens;
+  const text = first.text.slice(length);
+  return text ? [{ ...first, text }, ...rest] : rest;
 }
 
-function metadataItem(item: ListItem, kind: MetadataKind): MetadataItem | null {
+function metadataItem(item: Tokens.ListItem, kind: MetadataKind): MetadataItem | null {
   const format = metadataFormats[kind];
-  const match = item.text.match(format.marker);
-  if (!match || item.children.length !== 1) return null;
-  const metadata = item.children[0].items.map((child) => {
-    const field = child.text.match(format.field);
-    return field && child.children.length === 0
-      ? { label: field[1], value: field[2] }
-      : null;
-  });
-  if (metadata.some((field) => field === null)) return null;
-  return {
-    description: match[1],
-    metadata: metadata as MetadataItem["metadata"],
-  };
-}
-
-function taskItem(item: ListItem): TaskItem | null {
-  const match = item.text.match(/^\[([ xX])\]\s+(.+)$/);
-  return match
-    ? { checked: match[1].toLowerCase() === "x", text: match[2] }
-    : null;
+  const [description, fields] = item.tokens;
+  if (item.tokens.length !== 2 || description.type !== "text" || !description.tokens || fields.type !== "list") return null;
+  const match = description.text.match(format.marker);
+  if (!match) return null;
+  const metadata = [];
+  for (const child of fields.items as Tokens.ListItem[]) {
+    const [line] = child.tokens;
+    if (child.tokens.length !== 1 || line.type !== "text" || !line.tokens) return null;
+    const field = line.text.match(format.field);
+    if (!field) return null;
+    metadata.push({ label: field[1], value: withoutPrefix(line.tokens, field[0].length - field[2].length) });
+  }
+  return { description: withoutPrefix(description.tokens, match[0].length - match[1].length), metadata };
 }
 
 export default function MarkdownContent({
   markdown,
+  resolveImage,
   resolveLink = (href) =>
     /^(https?:\/\/|mailto:|#)/i.test(href) ? href : undefined,
 }: {
   markdown: string;
   resolveLink?: ResolveLink;
+  resolveImage?: ResolveLink;
 }) {
-  const inline = (text: string) => renderInline(text, resolveLink);
+  const blocks = useMemo(() => parseMarkdown(markdown), [markdown]);
 
-  function renderMetadataList(list: List, kind: MetadataKind, key: number) {
+  function renderMetadataList(list: Tokens.List, kind: MetadataKind, key: number) {
     const items = !list.ordered
       ? list.items.map((item) => metadataItem(item, kind))
       : [];
@@ -115,14 +84,14 @@ export default function MarkdownContent({
       <div className={`${kind}-list`} key={key}>
         {items.map((item, itemIndex) => (
           <section className={`${kind}-item`} key={itemIndex}>
-            <p>{inline(item.description)}</p>
+            <p>{render(item.description)}</p>
             <div className={`${kind}-metadata-wrap`}>
               <table aria-label={metadataFormats[kind].label}>
                 <tbody>
                   {item.metadata.map((field) => (
                     <tr key={field.label}>
                       <th scope="row">{field.label}</th>
-                      <td>{inline(field.value)}</td>
+                      <td>{render(field.value)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -134,7 +103,7 @@ export default function MarkdownContent({
     );
   }
 
-  function renderList(list: List, key: number) {
+  function renderList(list: Tokens.List, key: number) {
     const metadataList =
       renderMetadataList(list, "state", key) ??
       renderMetadataList(list, "event", key);
@@ -142,83 +111,99 @@ export default function MarkdownContent({
 
     const ListTag = list.ordered ? "ol" : "ul";
     return (
-      <ListTag key={key}>
-        {list.items.map((item, itemIndex) => {
-          const task = taskItem(item);
-          return (
-            <li className={task ? "task-list-item" : undefined} key={itemIndex}>
-              {task ? (
-                <label className="task-list-label">
-                  <input type="checkbox" checked={task.checked} disabled />
-                  <span>{inline(task.text)}</span>
-                </label>
-              ) : (
-                inline(item.text)
-              )}
-              {item.children.map(renderList)}
-            </li>
-          );
-        })}
+      <ListTag key={key} start={list.start === "" || list.start === 1 ? undefined : list.start}>
+        {list.items.map((item, index) => (
+          <li className={item.task ? "task-list-item" : undefined} key={index}>
+            {render(item.tokens)}
+          </li>
+        ))}
       </ListTag>
     );
   }
 
-  return (
-    <div className="markdown-content">
-      {parseMarkdown(markdown).map((block, index) => {
-        if (block.type === "heading") {
-          const Heading =
-            `h${block.level}` as keyof React.JSX.IntrinsicElements;
-          return (
-            <Heading id={block.id} key={index}>
-              {inline(block.text)}
-              <a
-                className="heading-permalink"
-                href={`#${block.id}`}
-                aria-label={`Link to ${headingText(block.text)}`}
-              >
-                <span aria-hidden="true">#</span>
-              </a>
-            </Heading>
-          );
-        }
-        if (block.type === "paragraph")
-          return <p key={index}>{inline(block.text)}</p>;
-        if (block.type === "quote")
-          return <blockquote key={index}>{inline(block.text)}</blockquote>;
-        if (block.type === "rule") return <hr key={index} />;
-        if (block.type === "code") {
-          return (
-            <pre key={index} data-language={block.language || undefined}>
-              <code>{block.text}</code>
-            </pre>
-          );
-        }
-        if (block.type === "list") return renderList(block, index);
+  function quote(block: Tokens.Blockquote) {
+    const [first, ...rest] = block.tokens;
+    const marker = first?.type === "paragraph" && first.text.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\n|$)/i);
+    if (!marker || !first.tokens) return <blockquote>{render(block.tokens)}</blockquote>;
+    const kind = marker[1].toLowerCase();
+    const body = withoutPrefix(first.tokens, marker[0].length);
+    return (
+      <blockquote data-alert={kind}>
+        <strong className="alert-title">{kind[0].toUpperCase() + kind.slice(1)}</strong>
+        {body.length > 0 && <p>{render(body)}</p>}
+        {render(rest)}
+      </blockquote>
+    );
+  }
 
+  function cells(row: Tokens.TableCell[]) {
+    return row.map((cell, index) => {
+      const Tag = cell.header ? "th" : "td";
+      return <Tag key={index} style={{ textAlign: cell.align ?? undefined }}>{render(cell.tokens)}</Tag>;
+    });
+  }
+
+  function render(tokens: Token[]): ReactNode {
+    const [first, second, ...rest] = tokens;
+    if (first?.type === "checkbox" && second?.type === "text") {
+      return <>
+        <label className="task-list-label">
+          <input type="checkbox" checked={first.checked} disabled />
+          <span>{render([second])}</span>
+        </label>
+        {render(rest)}
+      </>;
+    }
+    return tokens.map((token, index) => <Fragment key={index}>{element(token as MarkedToken, index)}</Fragment>);
+  }
+
+  function element(token: MarkedToken, index: number): ReactNode {
+    switch (token.type) {
+      case "heading": {
+        const block = token as ReaderHeading;
+        const Heading = `h${block.level}` as keyof React.JSX.IntrinsicElements;
         return (
-          <div className="markdown-table-wrap" key={index}>
-            <table>
-              <thead>
-                <tr>
-                  {block.header.map((cell, cellIndex) => (
-                    <th key={cellIndex}>{inline(cell)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {block.rows.map((row, rowIndex) => (
-                  <tr key={rowIndex}>
-                    {row.map((cell, cellIndex) => (
-                      <td key={cellIndex}>{inline(cell)}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Heading id={block.id}>
+            {render(block.tokens)}
+            <a className="heading-permalink" href={`#${block.id}`} aria-label={`Link to ${headingText(block.text)}`}>
+              <span aria-hidden="true">#</span>
+            </a>
+          </Heading>
         );
-      })}
-    </div>
-  );
+      }
+      case "paragraph": return <p>{render(token.tokens)}</p>;
+      case "blockquote": return quote(token);
+      case "hr": return <hr />;
+      case "br": return <br />;
+      case "code": return <pre data-language={token.lang || undefined}><code>{token.text}</code></pre>;
+      case "codespan": return <code>{token.text}</code>;
+      case "list": return renderList(token, index);
+      case "checkbox": return <input type="checkbox" checked={token.checked} disabled />;
+      case "table": return (
+        <div className="markdown-table-wrap">
+          <table>
+            <thead><tr>{cells(token.header)}</tr></thead>
+            <tbody>{token.rows.map((row, i) => <tr key={i}>{cells(row)}</tr>)}</tbody>
+          </table>
+        </div>
+      );
+      case "em": case "strong": case "del": {
+        const Tag = token.type;
+        return <Tag>{render(token.tokens)}</Tag>;
+      }
+      case "link": {
+        const href = resolveLink(token.autolink ? token.href : decodeHTMLStrict(token.href));
+        const label = render(token.tokens);
+        if (!href) return token.href.startsWith("[[") ? <span title="Unresolved or ambiguous note link">{label}</span> : label;
+        return <a href={href} title={token.title ? decodeHTMLStrict(token.title) : undefined} rel="noreferrer">{label}</a>;
+      }
+      case "image": return <ReaderImage key={token.href} image={token} source={resolveImage?.(token.href)} />;
+      case "text": return token.tokens ? render(token.tokens) : decodeHTMLStrict(token.text);
+      case "escape": return token.text;
+      case "html": return /^\s*<!--/.test(token.raw) ? null : token.raw;
+      default: return null;
+    }
+  }
+
+  return <div className="markdown-content">{render(blocks)}</div>;
 }
