@@ -9,10 +9,10 @@ const version = process.env.NEXT_PUBLIC_EXPLORER_VERSION;
 const sourceUrl = process.env.NEXT_PUBLIC_EXPLORER_SOURCE;
 
 function ExplorerVersion() {
-  const label = version ? `Version number: ${version}` : "Local build";
+  const label = version ? `Version: ${version}` : "Local build";
   return <div className="navigation-version" title={label}>
     {version ? <>
-      <span className="version-label">Version number: </span>
+      <span>Version: </span>
       {sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={`${label}. View source (opens in a new tab)`}>
         <code>{version}</code><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
       </a> : <code>{version}</code>}

@@ -25,7 +25,6 @@
   --bottom-navigation-height: 64px;
 }
 :root[data-palette="Blue"] { --canvas: #071324; --primary: #a0d2ff; --primary-container: #195ab7; }
-:root[data-palette="Amber"] { --canvas: #1b110a; --primary: #ffca86; --primary-container: #a54a06; }
 :root[data-palette="Black"], :root[data-palette="Silver"] { --canvas: #000000; --primary: #d1d3d6; --primary-container: #505257; --corner-glow: var(--primary); --text: #fafafa; --muted: #b8babe; }
 
 /* Keep the paper neutral and tint the surrounding surfaces with the accent. */
@@ -48,7 +47,6 @@
   --corner-glow: color-mix(in srgb, var(--primary) 44%, transparent);
 }
 :root[data-background="Light"][data-palette="Blue"] { --primary: #115bb5; --primary-container: #1765c5; }
-:root[data-background="Light"][data-palette="Amber"] { --primary: #944300; --primary-container: #ae5102; --corner-glow: #ffb32c99; }
 :root[data-background="Light"][data-palette="Black"] { --primary: #20232a; --primary-container: #292d35; }
 :root[data-background="Light"][data-palette="Silver"] { --primary: #455971; --primary-container: #536984; }
 
@@ -414,8 +412,7 @@ body:has(.brain-shell) { overflow: hidden; }
   .navigation-version a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
   .navigation-version code { font-weight: 600; }
   .navigation-version i { font-size: 11px; }
-  .navigation-collapsed .navigation-version { width: 44px; padding-inline: 0; justify-content: center; font-size: 12px; }
-  .navigation-collapsed .navigation-version :is(.version-label, i) { display: none; }
+  .navigation-collapsed .navigation-version { display: none; }
   .reader-workspace { padding-top: 16px; }
   .install-section { width: 100%; max-width: none; }
   .panel-toggle.navigation-toggle {
