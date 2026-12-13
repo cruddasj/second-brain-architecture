@@ -1,7 +1,7 @@
 import { storageScope } from "../offline/paths.mjs";
 
 export const palettes = ["Purple", "Blue", "Amber", "Black", "Silver"];
-export const fonts = ["Roboto", "System", "Arial", "Segoe UI", "Verdana", "Trebuchet MS"];
+export const fonts = ["System", "Roboto", "Open Sans", "Lato", "DM Sans"];
 const options = { palette: palettes, background: ["Dark", "Light"], font: fonts };
 type Setting = keyof typeof options;
 const keys = {

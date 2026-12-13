@@ -274,6 +274,13 @@ export function useGraphRenderer({
       needsRestore = true;
       restoreRenderer();
     };
+    // Canvas labels can cache fallback glyphs while a bundled font is loading.
+    const labelFont = `400 13px ${palette.fontFamily}`;
+    if (!document.fonts.check(labelFont)) {
+      document.fonts.load(labelFont).then(() => {
+        if (!cy.destroyed()) contextRestored();
+      }).catch(() => { /* Keep the system fallback. */ });
+    }
     document.addEventListener("visibilitychange", visibilityChanged);
     window.addEventListener("pagehide", background);
     window.addEventListener("pageshow", pageShown);

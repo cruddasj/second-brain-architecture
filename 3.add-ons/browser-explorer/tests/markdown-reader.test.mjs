@@ -10,7 +10,7 @@ test("shared shell exposes every destination with pathname-based active semantic
   assert.match(shell, /href: "\/", label: "Knowledge graph"/);
   assert.match(shell, /href: "\/markdown", label: "Markdown reader"/);
   assert.match(shell, /href: "\/settings", label: "Settings", icon: "fa-gear"/);
-  assert.doesNotMatch(shell, /navigation-icon-pair|fa-arrow-up|fa-arrow-down/);
+  assert.doesNotMatch(shell, /navigation-icon-pair|fa-arrow-(up|down)(?![\w-])/);
   assert.match(shell, /aria-current=\{item\.active \? "page"/);
   assert.doesNotMatch(shell, /navigation-note|fa-key/);
   for (const route of ["../app/page.tsx", "../app/markdown/page.tsx", "../app/record/page.tsx", "../app/settings/page.tsx"])
@@ -26,7 +26,7 @@ test("responsive navigation becomes a safe-area-aware persistent application bar
   assert.match(css, /\.navigation-icon \{[^}]*place-items: center; width: 20px/);
   assert.match(css, /grid-template-rows: minmax\(0, 1fr\) auto/);
   assert.match(css, /@media \(max-width: 519px\)[\s\S]*?clip-path: inset\(50%\)/);
-  assert.match(css, /\.application-menu a\[aria-current="page"\] \{[^}]*background-position: center bottom;[^}]*background-size: calc\(100% - 16px\) 3px;/);
+  assert.match(css, /\.application-menu a\[aria-current="page"\] \{[^}]*background: var\(--primary-container\);/);
   assert.match(layout, /viewportFit: "cover"/);
 });
 

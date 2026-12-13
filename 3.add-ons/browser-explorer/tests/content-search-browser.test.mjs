@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
@@ -98,19 +98,55 @@ test("font choices apply immediately and persist independently of colour", async
   const page = await browser.newPage({ viewport: { width: 320, height: 760 } });
   await page.goto(origin + "/settings/");
   const picker = page.getByLabel("Font", { exact: true });
-  await expect(picker).toHaveValue("Roboto");
-  for (const name of ["System", "Segoe UI", "Verdana", "Trebuchet MS", "Arial"]) {
+  const fonts = ["System", "Roboto", "Open Sans", "Lato", "DM Sans"];
+  await expect(picker.locator("option")).toHaveText(fonts);
+  await expect(picker).toHaveValue("System");
+  await page.evaluate(scope => localStorage.setItem(`second-brain-font:${scope}`, "Arial"), storageScope);
+  await page.reload();
+  await expect(picker).toHaveValue("System");
+  for (const name of fonts) {
     await picker.selectOption(name);
     const family = await picker.evaluate(el => getComputedStyle(el).fontFamily);
-    assert.equal(family.split(",")[0].replaceAll('"', ""), name === "System" ? "system-ui" : name);
+    const primary = family.split(",")[0].replaceAll('"', "").replace(/ Variable$/, "");
+    assert.equal(primary, name === "System" ? "system-ui" : name);
+    if (name !== "System") {
+      const loaded = await page.evaluate(async stack => (await document.fonts.load(`400 16px ${stack}`, "Explorer")).length, family);
+      assert.ok(loaded > 0, `${name} loads a bundled font face`);
+    }
     assert.ok(await page.locator(".palette-setting").evaluate(el => el.scrollWidth <= el.clientWidth));
   }
   await page.getByRole("radio", { name: "Light" }).check();
   await page.goto(origin + "/markdown/");
-  await expect(page.locator("body")).toHaveCSS("font-family", /Arial/);
+  await expect(page.locator("body")).toHaveCSS("font-family", /DM Sans/);
   await page.goto(origin + "/settings/");
-  await expect(picker).toHaveValue("Arial");
+  await expect(picker).toHaveValue("DM Sans");
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+});
+
+test("desktop navigation shows the explorer revision while mobile keeps only the active fill", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 1200, height: 650 } });
+  await page.goto(origin + "/settings/");
+  const toggle = page.locator(".navigation-toggle");
+  const footer = page.locator(".navigation-version");
+  const revision = spawnSync("git", ["log", "-1", "--format=%H", "--", "."], { cwd: addon, encoding: "utf8" }).stdout?.trim();
+  await expect(footer).toBeVisible();
+  const start = await toggle.boundingBox();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  assert.deepEqual(await toggle.boundingBox(), start);
+  assert.ok(await toggle.locator("img").evaluate(img => img.naturalWidth > 0));
+  if (revision) {
+    await expect(footer).toHaveText(`Version number: ${revision.slice(0, 5)}`);
+    const link = footer.locator("a");
+    if (await link.count()) assert.ok((await link.getAttribute("href")).includes(revision));
+  } else await expect(footer).toHaveText("Local");
+  await page.setViewportSize({ width: 390, height: 740 });
+  await expect(toggle).toBeHidden();
+  await expect(footer).toBeHidden();
+  const active = page.locator('.application-menu a[aria-current="page"]');
+  await expect(active).toHaveCSS("background-image", "none");
+  await expect(active).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
 test("dark palettes persist across views and the saved repository has a status dot", async (t) => {

@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { downloadSnapshot, repositoryName, tokenValue, tokenSetupURL } from "./adapter.mjs";
+import explorerSource from "./source.cjs";
+
+test("explorer source links pin the full revision and reject credentials and other hosts", () => {
+  const revision = "abcd1".repeat(8);
+  const link = `https://github.com/example/project/tree/${revision}/3.add-ons/browser-explorer`;
+  for (const origin of ["git@github.com:example/project.git", "https://github.com/example/project", "ssh://git@github.com/example/project.git"]) {
+    assert.equal(explorerSource(origin, revision), link);
+  }
+  assert.equal(explorerSource("https://user:password@github.com/example/project", revision), "");
+  assert.equal(explorerSource("https://example.org/example/project", revision), "");
+  assert.equal(explorerSource("git@github.com:example/project.git", ""), "");
+});
 
 const token = "github_pat_test_fixture_only";
 const sha = (n) => n.toString(16).padStart(40, "0");

@@ -50,9 +50,12 @@ does not encrypt browser storage. Use a trusted deployment and device, and
 only save a token on a private device.
 
 - **Background** switches between Light and Dark. **Colour palette** sets the accent independently. Both choices are saved in this browser.
-- **Font** changes the interface, reading text and graph labels. Choose System
-  for your device's default interface font. Named fonts use local fallbacks
-  when unavailable. Code stays monospaced.
+- **Font** defaults to System, your device's interface font. Roboto, Open Sans,
+  Lato and DM Sans are bundled for offline use across the interface, reader
+  and graph labels. Code stays monospaced.
+- The desktop menu shows the first five characters of the latest commit that
+  changed the explorer at build time. When available, the version links to
+  that revision's source. This is independent of the notes you connect.
 - **Refresh content** downloads the latest notes from the default branch.
   A failed refresh leaves the last saved copy available.
 - **Change token** or **Replace token** lets you verify a new read-only token.
