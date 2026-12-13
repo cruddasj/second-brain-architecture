@@ -67,6 +67,52 @@ test("Amber is applied before the application bundles load", async (t) => {
   }
 });
 
+test("light background persists independently across palettes and routes", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  await page.goto(origin + "/settings/");
+  const picker = page.getByLabel("Colour palette");
+  await page.evaluate(scope => localStorage.setItem(`second-brain-palette:${scope}`, "Rose"), storageScope);
+  await page.reload();
+  await expect(picker).toHaveValue("Purple");
+  await expect(picker.locator("option")).toHaveText(["Purple", "Blue", "Amber", "Black", "Silver"]);
+  await page.getByRole("radio", { name: "Light" }).check();
+  const accents = new Set();
+  for (const name of ["Purple", "Blue", "Amber", "Black", "Silver"]) {
+    await picker.selectOption(name);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 245, 248)");
+    accents.add(await page.locator(".navigation-icon").first().evaluate(el => getComputedStyle(el).color));
+  }
+  assert.equal(accents.size, 5);
+  await page.goto(origin + "/markdown/");
+  await expect(page.locator("html")).toHaveAttribute("data-background", "Light");
+  await page.goto(origin + "/settings/");
+  await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+  await page.getByRole("radio", { name: "Dark" }).check();
+  await expect(picker).toHaveValue("Silver");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+});
+
+test("font choices apply immediately and persist independently of colour", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 320, height: 760 } });
+  await page.goto(origin + "/settings/");
+  const picker = page.getByLabel("Font", { exact: true });
+  await expect(picker).toHaveValue("Roboto");
+  for (const name of ["System", "Segoe UI", "Verdana", "Trebuchet MS", "Arial"]) {
+    await picker.selectOption(name);
+    const family = await picker.evaluate(el => getComputedStyle(el).fontFamily);
+    assert.equal(family.split(",")[0].replaceAll('"', ""), name === "System" ? "system-ui" : name);
+    assert.ok(await page.locator(".palette-setting").evaluate(el => el.scrollWidth <= el.clientWidth));
+  }
+  await page.getByRole("radio", { name: "Light" }).check();
+  await page.goto(origin + "/markdown/");
+  await expect(page.locator("body")).toHaveCSS("font-family", /Arial/);
+  await page.goto(origin + "/settings/");
+  await expect(picker).toHaveValue("Arial");
+  await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+});
+
 test("dark palettes persist across views and the saved repository has a status dot", async (t) => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
@@ -75,7 +121,7 @@ test("dark palettes persist across views and the saved repository has a status d
   await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
   await expect(page.locator(".connected-repository")).toHaveCount(0);
   const colours = new Set();
-  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green", "Silver", "Black"]) {
+  for (const name of ["Purple", "Blue", "Amber", "Silver", "Black"]) {
     await picker.selectOption(name);
     await expect(page.locator("html")).toHaveAttribute("data-palette", name);
     const background = await page.locator(".brain-shell").evaluate(el => getComputedStyle(el).background);
@@ -83,7 +129,7 @@ test("dark palettes persist across views and the saved repository has a status d
     if (name === "Silver") assert.match(background, /radial-gradient/);
     if (name === "Black") await expect(page.locator(".brain-shell")).toHaveCSS("background-image", "none");
   }
-  assert.equal(colours.size, 7);
+  assert.equal(colours.size, 5);
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
   await expect(page.locator(".navigation-icon").first()).toHaveCSS("color", "rgb(209, 211, 214)");
   await seed(page, snapshot([file("README.md", "# Example")]), "synthetic");
@@ -255,7 +301,7 @@ test("inline code follows the palette while code blocks keep the body colour", a
   const page = await browser.newPage();
   await page.goto(origin + "/settings/");
   await seed(page, snapshot([file("README.md", "# Example\n\nSee `example.md`.\n\n~~~\nexample\n~~~")]));
-  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green", "Silver", "Black"]) {
+  for (const name of ["Purple", "Blue", "Amber", "Silver", "Black"]) {
     await page.goto(origin + "/settings/");
     await expect(page.locator(".connected-repository")).toBeVisible();
     await page.getByLabel("Colour palette").selectOption(name);

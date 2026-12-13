@@ -49,7 +49,10 @@ Your browser downloads Markdown directly from the repository service. The app
 does not encrypt browser storage. Use a trusted deployment and device, and
 only save a token on a private device.
 
-- **Colour palette** changes the dark theme for this browser.
+- **Background** switches between Light and Dark. **Colour palette** sets the accent independently. Both choices are saved in this browser.
+- **Font** changes the interface, reading text and graph labels. Choose System
+  for your device's default interface font. Named fonts use local fallbacks
+  when unavailable. Code stays monospaced.
 - **Refresh content** downloads the latest notes from the default branch.
   A failed refresh leaves the last saved copy available.
 - **Change token** or **Replace token** lets you verify a new read-only token.

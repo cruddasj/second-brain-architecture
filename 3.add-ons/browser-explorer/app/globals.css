@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* The accent, action colour and canvas define each dark palette. */
+/* The accent, action colour and canvas define each palette. */
 :root {
   color-scheme: dark;
   --canvas: #0b0b21;
@@ -26,13 +26,40 @@
 }
 :root[data-palette="Blue"] { --canvas: #071324; --primary: #a0d2ff; --primary-container: #195ab7; }
 :root[data-palette="Amber"] { --canvas: #1b110a; --primary: #ffca86; --primary-container: #a54a06; }
-:root[data-palette="Green"] { --canvas: #071915; --primary: #8de8bc; --primary-container: #08694f; }
-:root[data-palette="Rose"] { --canvas: #1b0c19; --primary: #ffb3d3; --primary-container: #a62e67; }
 :root[data-palette="Black"], :root[data-palette="Silver"] { --canvas: #000000; --primary: #d1d3d6; --primary-container: #505257; --corner-glow: var(--primary); --text: #fafafa; --muted: #b8babe; }
+
+/* Keep the paper neutral and tint the surrounding surfaces with the accent. */
+:root[data-background="Light"] {
+  color-scheme: light;
+  --canvas: #f4f5f8;
+  --primary: #6037bc;
+  --primary-container: #673bc2;
+  --text: #202336;
+  --muted: #565e70;
+  --secondary: var(--primary);
+  --tertiary: #a34708;
+  --surface: #fafbfe;
+  --surface-1: color-mix(in srgb, var(--primary) 4%, white);
+  --surface-2: #fff;
+  --surface-3: color-mix(in srgb, var(--primary) 8%, white);
+  --surface-6: color-mix(in srgb, var(--primary) 11%, white);
+  --surface-8: color-mix(in srgb, var(--primary) 16%, white);
+  --shadow: rgb(30 38 68 / 10%);
+  --corner-glow: color-mix(in srgb, var(--primary) 44%, transparent);
+}
+:root[data-background="Light"][data-palette="Blue"] { --primary: #115bb5; --primary-container: #1765c5; }
+:root[data-background="Light"][data-palette="Amber"] { --primary: #944300; --primary-container: #ae5102; --corner-glow: #ffb32c99; }
+:root[data-background="Light"][data-palette="Black"] { --primary: #20232a; --primary-container: #292d35; }
+:root[data-background="Light"][data-palette="Silver"] { --primary: #455971; --primary-container: #536984; }
 
 * { box-sizing: border-box; }
 html, body { min-height: 100%; background: var(--canvas); }
 body { margin: 0; color: var(--text); font-family: Roboto, "Segoe UI", Arial, sans-serif; }
+[data-font="System"] body { font-family: system-ui, sans-serif; }
+[data-font="Arial"] body { font-family: Arial, Helvetica, sans-serif; }
+[data-font="Segoe UI"] body { font-family: "Segoe UI", system-ui, sans-serif; }
+[data-font="Verdana"] body { font-family: Verdana, Geneva, sans-serif; }
+[data-font="Trebuchet MS"] body { font-family: "Trebuchet MS", Arial, sans-serif; }
 button, input, select { color: inherit; font: inherit; }
 button, select, input { outline: none; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -538,16 +565,28 @@ body:has(.brain-shell) { overflow: hidden; }
   background: #70dfb8;
 }
 .palette-setting {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(200px, 1.2fr) repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px 28px;
   padding: 16px;
   margin-top: 24px;
   font-weight: 600;
 }
-.palette-setting select { width: min(12rem, 100%); min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+.palette-setting fieldset { min-width: 0; }
+.palette-setting legend, .palette-picker, .font-picker { font-size: 14px; }
+.background-options, .palette-setting select { width: 100%; margin-top: 8px; border-radius: 10px; font-size: 15px; }
+.background-options { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; background: var(--canvas); }
+.background-options label { position: relative; cursor: pointer; }
+.background-options input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.background-options span { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; color: var(--muted); border-radius: 7px; }
+.background-options input:checked + span { background: var(--primary-container); color: var(--on-primary-container); box-shadow: 0 2px 6px var(--shadow); }
+.background-options input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.palette-picker { position: relative; }
+.palette-picker::after { content: ""; position: absolute; left: 16px; bottom: 19px; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 4px var(--surface-8); pointer-events: none; }
+.font-picker { position: relative; min-width: 0; }
+.font-picker span { position: absolute; bottom: 14px; left: 13px; line-height: 24px; font-weight: 700; color: var(--primary); pointer-events: none; }
+.palette-setting select { display: block; height: 52px; padding: 0 12px 0 44px; border: 1px solid var(--line-soft); cursor: pointer; }
 .graph-workspace { box-shadow: 0 4px 12px rgb(0 0 0 / 28%); }
 
 .token-reminder { display: grid; gap: 8px; margin-top: 16px; }
@@ -565,5 +604,30 @@ body:has(.brain-shell) { overflow: hidden; }
 .disconnect-action { margin-bottom: 20px; }
 
 @media (max-width: 680px) {
-  .palette-setting select, .token-reminder input, .disconnect-action { width: 100%; }
+  .token-reminder input, .disconnect-action { width: 100%; }
+}
+
+[data-background="Light"] .application-menu a[aria-current="page"] { background-color: var(--surface-8); color: var(--primary); }
+[data-background="Light"] :is(.setup-link, .connection-token-help a, .record-toc a):hover { color: var(--text); }
+[data-background="Light"] .graph-stage { --graph-neutral: #586984; --graph-canvas: #f7f9fc; }
+[data-background="Light"] :is(.graph-controls, .graph-actions, .graph-legend) {
+  border-color: var(--line-soft);
+  color: var(--text);
+  box-shadow: 0 3px 14px var(--shadow);
+}
+[data-background="Light"] :is(.reader-search, .connection-form, .record-search-bar) input::placeholder { color: var(--muted); opacity: 1; }
+[data-background="Light"] .graph-controls option { color: var(--text); }
+[data-background="Light"] .graph-controls select { appearance: auto; background-image: none; padding-right: 8px; border-color: var(--line-soft); }
+[data-background="Light"] .graph-controls label:has(input:placeholder-shown)::after { color: var(--muted); }
+[data-background="Light"] .graph-controls:focus-within { border-color: var(--focus); }
+[data-background="Light"] .graph-workspace {
+  --shadow: #fff;
+  box-shadow: 0 0 22px white;
+}
+[data-background="Light"] .graph-legend i { box-shadow: 0 0 6px white; }
+@media (min-width: 681px) {
+  [data-background="Light"] .graph-controls input::placeholder { color: var(--muted); }
+}
+@media (max-width: 800px) {
+  .palette-setting { grid-template-columns: 1fr; }
 }

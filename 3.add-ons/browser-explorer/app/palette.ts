@@ -1,28 +1,34 @@
 import { storageScope } from "../offline/paths.mjs";
 
-export const palettes = ["Purple", "Blue", "Amber", "Green", "Rose", "Black", "Silver"];
-const key = `second-brain-palette:${storageScope}`;
+export const palettes = ["Purple", "Blue", "Amber", "Black", "Silver"];
+export const fonts = ["Roboto", "System", "Arial", "Segoe UI", "Verdana", "Trebuchet MS"];
+const options = { palette: palettes, background: ["Dark", "Light"], font: fonts };
+type Setting = keyof typeof options;
+const keys = {
+  palette: `second-brain-palette:${storageScope}`,
+  background: `second-brain-background:${storageScope}`,
+  font: `second-brain-font:${storageScope}`,
+};
 
-// Run synchronously in the static document head, before the first paint.
-// Only build-time constants enter the script. The stored value stays data.
+// Apply only known values before first paint, even when storage is unavailable.
 export const paletteScript = `(() => {
-  const palettes = ${JSON.stringify(palettes)};
-  let palette = palettes[0];
-  try {
-    const saved = localStorage.getItem(${JSON.stringify(key)});
-    if (palettes.includes(saved)) palette = saved;
-  } catch {}
-  document.documentElement.dataset.palette = palette;
+  const keys = ${JSON.stringify(keys)};
+  for (const [setting, choices] of Object.entries(${JSON.stringify(options)})) {
+    let saved;
+    try { saved = localStorage.getItem(keys[setting]); } catch {}
+    document.documentElement.dataset[setting] = choices.includes(saved) ? saved : choices[0];
+  }
 })();`;
 
-export function savedPalette() {
-  return document.documentElement.dataset.palette || palettes[0];
+export function savedAppearance(setting: Setting) {
+  return document.documentElement.dataset[setting] || options[setting][0];
 }
 
-export function choosePalette(value: string) {
-  document.documentElement.dataset.palette = value;
+export function chooseAppearance(setting: Setting, value: string) {
+  if (!options[setting].includes(value)) return;
+  document.documentElement.dataset[setting] = value;
   try {
-    localStorage.setItem(key, value);
+    localStorage.setItem(keys[setting], value);
   } catch {
     // Keep the selection for this page even without persistent storage.
   }

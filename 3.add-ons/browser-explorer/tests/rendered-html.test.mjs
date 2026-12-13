@@ -281,7 +281,7 @@ test("selection opens details while filters and neighbour focus update Cytoscape
 test("selected nodes use a pulsing circular halo without a pointer-down box", async () => {
   const source = await readGraphSource();
   assert.match(source, /"underlay-shape": "ellipse"/);
-  assert.match(source, /"underlay-color": accent/);
+  assert.match(source, /"underlay-color": glow\(accent\)/);
   assert.match(source, /"overlay-opacity": 0/);
   assert.match(source, /requestAnimationFrame\(pulse\)/);
   assert.match(source, /prefers-reduced-motion: reduce/);
@@ -315,7 +315,7 @@ test("Cytoscape styling preserves theme fills, node kinds, edge kinds, and theme
   assert.match(source, /#35b8b4/);
   assert.match(source, /#c4c966/);
 });
-test("appearance is dark-only with no theme persistence or toggle", async () => {
+test("appearance defaults to dark and supports a light background before rendering", async () => {
   const source = await readFile(
     new URL("../app/page.tsx", import.meta.url),
     "utf8",
@@ -331,7 +331,8 @@ test("appearance is dark-only with no theme persistence or toggle", async () => 
   assert.doesNotMatch(source, /second-brain-theme|toggleTheme|theme-toggle/);
   assert.doesNotMatch(layout, /second-brain-theme|prefers-color-scheme/);
   assert.match(css, /:root \{\s*color-scheme: dark/);
-  assert.doesNotMatch(css, /data-theme|color-scheme: light/);
+  assert.match(css, /data-background="Light"\] \{\s*color-scheme: light/);
+  assert.match(layout, /__html: paletteScript/);
 });
 
 test("desktop layout uses a viewport-height graph between collapsible side panels", async () => {
@@ -559,5 +560,6 @@ test("knowledge graph labels use the legend font stack", async () => {
     css,
     /body \{[^}]*font-family: Roboto, "Segoe UI", Arial, sans-serif/,
   );
-  assert.match(graph, /"font-family": 'Roboto, "Segoe UI", Arial, sans-serif'/);
+  assert.match(graph, /"font-family": fontFamily/);
+  assert.match(graph, /palette\.fontFamily/);
 });

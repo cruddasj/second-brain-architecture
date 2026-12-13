@@ -117,7 +117,11 @@ export function useGraphRenderer({
       zoomingEnabled: true,
       userZoomingEnabled: true,
       boxSelectionEnabled: false,
-      style: graphStyles(palette.getPropertyValue("--primary").trim()),
+      style: graphStyles(
+        palette.getPropertyValue("--primary").trim(),
+        document.documentElement.dataset.background === "Light",
+        palette.fontFamily,
+      ),
     });
     cy.on("tap", "node", (event) => selectNode(event.target.id()));
     cy.on("tap", (event) => {

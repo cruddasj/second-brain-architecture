@@ -121,6 +121,16 @@ test("graph styles preserve the cascade and provide independent renderer configu
   assert.equal(new Set(textures).size, 3);
   for (const texture of textures) assert.ok(texture.startsWith("data:image/svg+xml;base64,"));
   assert.equal(style("node").color, "#ffffff");
+  const lightStyles = graphStyles("#6037bc", true, "Arial, sans-serif");
+  const lightNode = lightStyles[0].style;
+  for (const rule of lightStyles) {
+    const image = rule.style["background-image"];
+    if (image) assert.match(atob(image.split(",")[1]), /#ffffff/);
+  }
+  assert.equal(lightStyles.find(rule => rule.selector === ".selected, .keyboard-focus").style["underlay-color"], "#ffffff");
+  assert.equal(lightNode["font-family"], "Arial, sans-serif");
+  assert.equal(lightNode.color, "#202336");
+  assert.equal(lightNode["background-color"], "#586984");
   const diamond = atob(style("node.theme")["background-image"].split(",")[1]);
   assert.match(diamond, /<feGaussianBlur/);
   assert.doesNotMatch(diamond, /<circle/);

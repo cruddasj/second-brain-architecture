@@ -12,7 +12,7 @@ export const themePalette = [
 ];
 const unthemedColour = "#f4f1ef";
 
-// The texture spans three node diameters. Keep the coloured glow outside
+// The texture spans three node diameters. Keep the glow outside
 // the fill so only a faint, centred highlight falls on the theme segments.
 function nodeLight(colour: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="-150 -150 300 300">
@@ -35,16 +35,18 @@ function nodeLight(colour: string) {
 }
 
 // Blur the diamond itself so the light starts at its four edges.
-const diamondLight = "data:image/svg+xml;base64," + btoa(`
+const diamondLight = (colour: string) => "data:image/svg+xml;base64," + btoa(`
   <svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="-150 -150 300 300">
     <filter id="blur" x="-100%" y="-100%" width="300%" height="300%">
       <feGaussianBlur stdDeviation="20"/>
     </filter>
-    <path d="M0 -50 50 0 0 50 -50 0Z" fill="#35b8b4" filter="url(#blur)"/>
+    <path d="M0 -50 50 0 0 50 -50 0Z" fill="${colour}" filter="url(#blur)"/>
   </svg>`);
 
 // Return fresh styles for each renderer, preserving the selector cascade.
-export function graphStyles(accent = "#d0bcff"): StylesheetJson {
+export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "sans-serif"): StylesheetJson {
+  const glow = (colour: string) => light ? "#ffffff" : colour;
+  const neutral = light ? "#586984" : unthemedColour;
   return [
     {
       selector: "node",
@@ -52,8 +54,8 @@ export function graphStyles(accent = "#d0bcff"): StylesheetJson {
         width: 28,
         height: 28,
         shape: "ellipse",
-        "background-color": unthemedColour,
-        "background-image": nodeLight(unthemedColour),
+        "background-color": neutral,
+        "background-image": nodeLight(glow(neutral)),
         "background-image-containment": "over",
         "background-clip": "none",
         "background-width": "300%",
@@ -64,8 +66,8 @@ export function graphStyles(accent = "#d0bcff"): StylesheetJson {
         "border-opacity": 0.75,
         "border-width": 1,
         label: "data(shortLabel)",
-        color: "#ffffff",
-        "font-family": 'Roboto, "Segoe UI", Arial, sans-serif',
+        color: light ? "#202336" : "#ffffff",
+        "font-family": fontFamily,
         "font-size": 13,
         "font-weight": 400,
         "text-valign": "bottom",
@@ -81,7 +83,7 @@ export function graphStyles(accent = "#d0bcff"): StylesheetJson {
         width: 44,
         height: 44,
         "background-color": accent,
-        "background-image": nodeLight(accent),
+        "background-image": nodeLight(glow(accent)),
         "bounds-expansion": 44,
         "font-size": 15,
         "font-weight": 500,
@@ -95,7 +97,7 @@ export function graphStyles(accent = "#d0bcff"): StylesheetJson {
         height: 36,
         shape: "diamond",
         "background-color": "#35b8b4",
-        "background-image": diamondLight,
+        "background-image": diamondLight(glow("#35b8b4")),
         "bounds-expansion": 36,
         "font-weight": 500,
       },
@@ -106,7 +108,7 @@ export function graphStyles(accent = "#d0bcff"): StylesheetJson {
     },
     ...themePalette.map((colour) => ({
       selector: `node.themed[themeColour = "${colour}"]`,
-      style: { "background-image": nodeLight(colour) },
+      style: { "background-image": nodeLight(glow(colour)) },
     })),
     {
       selector: "node.multi-theme",
@@ -153,7 +155,7 @@ export function graphStyles(accent = "#d0bcff"): StylesheetJson {
         "border-color": accent,
         "border-opacity": 0.9,
         "border-width": 2,
-        "underlay-color": accent,
+        "underlay-color": glow(accent),
         "underlay-opacity": 0.18,
         "underlay-padding": 7,
         "underlay-shape": "ellipse",

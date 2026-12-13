@@ -15,7 +15,9 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
   const source = cy.getElementById(id);
   if (!context || !source.length) return;
   const ctx = context;
-  const accent = getComputedStyle(canvas).getPropertyValue("--primary").trim();
+  const light = document.documentElement.dataset.background === "Light";
+  const accent = light ? "#ffffff" : getComputedStyle(canvas).getPropertyValue("--primary").trim();
+  const fade = light ? "rgba(255, 255, 255, 0)" : "transparent";
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const neighbours = source.neighborhood("node").not(source).nodes();
   const isDiamond = source.hasClass("theme");
@@ -58,7 +60,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
   function glow({ x, y }: Point, radius: number, opacity: number) {
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
     gradient.addColorStop(0, accent);
-    gradient.addColorStop(1, "transparent");
+    gradient.addColorStop(1, fade);
     ctx.globalAlpha = opacity;
     ctx.fillStyle = gradient;
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
@@ -104,7 +106,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
     } else {
       glow(origin, radius * 2 + 42, 0.56);
       ring(origin, radius + ringGap, 0.95);
-      if (progress < 1) ring(origin, radius + ringGap + 1 + progress * 36, 0.45 * (1 - progress) ** 2);
+      if (progress < 1) ring(origin, radius + ringGap + 1 + progress * 36, (light ? 0.95 : 0.45) * (1 - progress) ** 2);
     }
 
     const travel = progress / 0.76;
@@ -127,9 +129,9 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       const y = end.y - dy * (1 - travel);
       const tail = Math.min(0.2, travel);
       const trail = ctx.createLinearGradient(x - dx * tail, y - dy * tail, x, y);
-      trail.addColorStop(0, "transparent");
+      trail.addColorStop(0, fade);
       trail.addColorStop(1, accent);
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = light ? 1 : 0.55;
       ctx.strokeStyle = trail;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -137,7 +139,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       ctx.lineTo(x, y);
       ctx.stroke();
       glow({ x, y }, 9, 0.5);
-      ctx.globalAlpha = 0.8;
+      ctx.globalAlpha = light ? 1 : 0.8;
       ctx.fillStyle = "white";
       ctx.beginPath();
       ctx.arc(x, y, 1.8, 0, Math.PI * 2);
