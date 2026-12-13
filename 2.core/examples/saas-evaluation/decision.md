@@ -3,7 +3,6 @@ title: Task service pilot selection
 type: decision
 record_id: 876c3a7d-2f4e-4187-a98c-57fceb1227bf
 aliases: []
-dashboard: false
 updated: 2026-01-15
 ---
 

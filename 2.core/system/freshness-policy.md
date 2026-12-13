@@ -1,7 +1,7 @@
 ---
 title: Freshness and contradiction policy
 type: system
-updated: 2026-08-28
+updated: 2026-12-13
 ---
 
 # Freshness and contradiction policy
@@ -69,7 +69,7 @@ An instruction to audit, review or check freshness authorises inspection and a r
 
 An empty automated scan is not proof of freshness. Dates and scripts help count and locate candidates, but an agent or person must judge meaning and authority.
 
-The provider-neutral [recurring freshness audit task](freshness-audit-task.md) applies this procedure on a schedule. Its deterministic scanner, `2.core/scripts/audit_freshness.py`, inventories structured state, old confirmation dates, duplicate keys and subject-matched monetary or percentage differences. Scanner findings are candidates only and never authorise a correction.
+The provider-neutral [recurring freshness audit task](freshness-audit-task.md) applies this procedure on a schedule. Its deterministic scanner, `2.core/scripts/audit_freshness.py`, inventories structured state, old confirmation dates, decision reviews, duplicate keys and subject-matched monetary or percentage differences. Scanner findings are candidates only and never authorise a correction.
 
 ## Retrieval rule
 

@@ -1,8 +1,6 @@
 ---
 title: Finances
 type: theme
-slug: finances
-dashboard: false
 updated: 2026-09-05
 ---
 

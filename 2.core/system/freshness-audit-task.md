@@ -1,7 +1,7 @@
 ---
 title: Recurring freshness audit task
 type: system
-updated: 2026-09-05
+updated: 2026-12-13
 ---
 
 # Recurring freshness audit task
@@ -30,7 +30,7 @@ This task is separate from [knowledge compaction](knowledge-compaction-task.md).
 
 1. Confirm that the audit is using the latest canonical default branch and record the run date.
 2. Read `2.core/memory/core.md` completely and list every current-sounding claim.
-3. Run the deterministic scanner against Core. Use JSON output when another process will consume the results:
+3. Install the [Core Python dependencies](../scripts/requirements.txt) if needed. Run the deterministic scanner against Core. Use JSON output when another process will consume the results:
 
    ```bash
    python 2.core/scripts/audit_freshness.py 2.core --always-loaded memory/core.md --json
@@ -48,13 +48,31 @@ This task is separate from [knowledge compaction](knowledge-compaction-task.md).
 10. Propose at most one focused correction location for each distinct issue. Do not edit it during the audit.
 11. If no issue is found, report the scope checked and the scanner's coverage warnings. Never describe an empty scan as proof that the repository is fresh.
 
+## Decision reviews
+
+On each run, inspect `decision_reviews` in the JSON report or the corresponding
+text results. The scanner checks live `type: decision` records under
+`2.core/knowledge/`. It uses the audit date (`--as-of` for a reproducible run).
+Report overdue reviews first, then those due today and those due in the next
+30 calendar days inclusive. Flag missing, ambiguous or invalid dates separately.
+An explicit `- Review on: None` closes the schedule. See the
+[outcome procedure](theme-and-decision-policy.md#outcome-review).
+
+Read each candidate's current status, plan and latest review events. Check
+for a completed or superseded decision with an outdated plan before calling
+it overdue. Give the record link, question, due date, days remaining or late,
+original aims, measures and evidence still needed. Ask whether to review,
+reschedule or close as appropriate. Never infer an outcome, change a date or
+create a reminder during the audit.
+
 ## Scanner interpretation
 
 The scanner performs only repeatable checks that do not require semantic judgement:
 
 - inventorying structured state entries;
 - locating duplicate state keys and distinguishing identical from differing summaries;
-- identifying missing, invalid or old `Last confirmed` dates;
+- finding upcoming, due and overdue decision reviews and incomplete schedules;
+- identifying invalid or old `Last confirmed` dates;
 - listing state claims in nominated always-loaded files; and
 - finding differing monetary or percentage values on lines matching an explicitly supplied subject.
 
@@ -68,8 +86,9 @@ Every run reports:
 2. deterministic scanner summary and coverage warnings;
 3. confirmed, contradicted and unsupported always-loaded claims;
 4. other candidate conflicts, ordered by likely effect on future answers;
-5. any proposed focused corrections and the evidence for each; and
-6. a clear statement that no repository write was made.
+5. decision reviews and schedule issues, or an explicit statement that none were found;
+6. any proposed focused corrections and the evidence for each; and
+7. a clear statement that no repository write was made.
 
 Return audit status in the invocation report; do not copy it into always-loaded memory. If retained, the invoking system owns that report and its run metadata outside Core.
 

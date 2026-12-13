@@ -19,9 +19,8 @@ Start with [AGENTS.md](AGENTS.md). Core owns the linked procedures.
   third-party data. Confirm exact target and mode for destructive or
   privacy-sensitive changes. Ask about material ambiguity or follow
   [unattended ambiguity](system/operating-rules.md#unattended-ambiguity).
-- Every save attempt requires a [receipt](system/operating-rules.md#save-confirmation-format).
-  Preserve fields, statuses, transaction UUID, actual commit and the distinction
-  between proposed and canonical changes in every integration.
+- After any save attempt, [explain what persisted](system/operating-rules.md#save-confirmation).
+  Distinguish local work and proposals from verified canonical changes.
 
 ## Task context
 
@@ -58,7 +57,8 @@ and caches have no authority.
 | Compact history | [Compaction task](system/knowledge-compaction-task.md) and its staged inputs |
 | Review themes | [Theme review task](system/theme-review-task.md) |
 | Save or review a decision | [Write context](#write-context), [knowledge save context](#knowledge-save-context) and the theme policy's [Save gate](system/theme-and-decision-policy.md#save-gate), [Decision record](system/theme-and-decision-policy.md#decision-record) and, when reviewing an outcome, [Outcome review](system/theme-and-decision-policy.md#outcome-review) |
-| Correct, archive or forget | [Write context](#write-context) and [corrections and removal](#corrections-and-removal) with applicable [corrections and forgetting procedures](system/source-control-policy.md#corrections) |
+| Correct or forget | [Write context](#write-context) and [corrections and removal](#corrections-and-removal) with applicable [corrections and forgetting procedures](system/source-control-policy.md#corrections) |
+| Archive or restore a record | [Write context](#write-context), [knowledge save context](#knowledge-save-context) and [archive and restore](system/source-control-policy.md#archive-and-restore) |
 | Migrate old identifiers | [Legacy transaction IDs](system/source-control-policy.md#legacy-transaction-ids) |
 | Publish or export | [Public-release checks](system/public-release-policy.md) and relevant layer and integration instructions |
 
@@ -77,8 +77,7 @@ Every knowledge save requires the following checks.
 - [Record relationships](system/record-relationship-policy.md) in full.
 - [Themes](system/theme-and-decision-policy.md#theme-model) from Theme model through
   Theme selection during a write. Include Reciprocal content-link rule for
-  existing or intended associations, Emergent-theme proposal for new themes
-  and Dashboard publication gate for browser inclusion changes.
+  existing or intended associations and Emergent-theme proposal for new themes.
   Follow the specialist route for decisions.
 
 ### Write context
@@ -86,7 +85,7 @@ Every knowledge save requires the following checks.
 Read these sections and files before editing.
 
 - [Operating rules](system/operating-rules.md#save-gate) from Save gate
-  through Save confirmation format, plus Privacy and safety. Skip
+  through Save confirmation, plus Privacy and safety. Skip
   Unattended ambiguity only for interactive work.
 - [Source control](system/source-control-policy.md#canonical-checkpoints) Canonical checkpoints,
   Default write route, Transaction identity through Transaction referential

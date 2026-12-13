@@ -1,7 +1,7 @@
 ---
 title: Record structure and precise links
 type: system
-updated: 2026-09-20
+updated: 2026-12-13
 ---
 
 # Record structure and precise links
@@ -77,8 +77,11 @@ safe YAML parsing and strict Pydantic types. Install its dependencies using
 | `updated` | Required valid calendar date in `YYYY-MM-DD` form, quoted or unquoted |
 | `record_id` | Lowercase UUIDv4 when present; new records still require it under the identity policy above |
 | `aliases` | Optional list of unique, nonblank strings |
-| `dashboard` | Optional YAML boolean (`true` or `false`), not a quoted string |
-| `slug` | Optional lowercase kebab-case string on theme records only |
+
+Older records may contain `dashboard` or a theme `slug`. These retired keys
+have no effect on visibility, identity or routing. Omit them from new records.
+Existing files need no bulk rewrite. Remove obsolete keys during an authorised
+metadata cleanup and preserve all other fields.
 
 Unknown or duplicate keys, malformed YAML, null values for these fields, invalid
 dates, unsafe tags, YAML aliases and merge keys fail validation. No `id`, `created`,

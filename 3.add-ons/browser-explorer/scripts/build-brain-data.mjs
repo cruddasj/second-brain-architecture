@@ -67,7 +67,7 @@ const images = await collectImages(markdown.files, async (relative, limit) => {
 });
 const output = {
   schemaVersion: 5,
-  source: "committed repository Markdown plus Core-only graph records (read-only; no dashboard flag required)",
+  source: "Tracked Markdown from the local checkout and a read-only graph of Core records",
   graph: await loadGraph(markdown.files),
   markdown,
 };

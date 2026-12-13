@@ -1,7 +1,7 @@
 ---
 title: Theme and decision policy
 type: system
-updated: 2026-09-05
+updated: 2026-12-13
 ---
 
 # Theme and decision policy
@@ -83,19 +83,15 @@ Record a review as a new event and update current status in the same transaction
 - `Reconsider`: assumptions, process or result suggest the decision should change.
 - `Superseded`: a later decision now governs the subject.
 
+Keep one `- Review on: YYYY-MM-DD` line under `## Review plan` for the
+next agreed review. When recording an authorised outcome, preserve the prior
+due date and actual review date in the event. Replace the due date with the
+next agreed date or `- Review on: None` if no further review is planned.
+Never infer closure from a missed deadline. The [freshness audit](freshness-audit-task.md#decision-reviews)
+reports candidates without changing the plan.
+
 Capture what was learned and whether any reusable rule or skill should be proposed. A review does not automatically change another saved fact.
 
 ## Maintenance review
 
 Use the separate [theme review task](theme-review-task.md) to review associations. Mechanical validation checks broken and non-reciprocal links; semantic review checks existing-theme matches and durable patterns. Findings are proposals and do not authorise theme or link changes.
-
-## Dashboard publication gate
-
-The browser explorer includes only records whose frontmatter contains `dashboard: true`. The default in templates is `false`.
-
-- `dashboard: true` authorises inclusion in the private generated dashboard, not public release.
-- The site must remain authenticated and owner-only unless the user separately widens access.
-- Never include secrets, raw source files or archive content.
-- Removing dashboard visibility is a normal state update and does not delete the underlying record.
-
-The browser view is derived. Markdown on the canonical default branch remains authoritative.

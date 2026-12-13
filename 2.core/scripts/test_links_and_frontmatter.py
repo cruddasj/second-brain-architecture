@@ -58,8 +58,14 @@ class FrontmatterTests(unittest.TestCase):
 
     def test_existing_model_and_yaml_lists(self):
         self.assertEqual(self.validate(self.base), [])
-        self.assertEqual(self.validate(self.base + 'aliases:\n  - "one, two"\n  - second\ndashboard: false\n'), [])
+        self.assertEqual(self.validate(self.base + 'aliases:\n  - "one, two"\n  - second\n'), [])
         self.assertEqual(self.validate(self.base + 'record_id: 550e8400-e29b-41d4-a716-446655440000\n'), [])
+
+    def test_retired_fields_do_not_break_existing_records(self):
+        self.assertEqual(self.validate(self.base + 'dashboard: false\n'), [])
+        theme = self.base.replace('type: knowledge', 'type: theme')
+        text = '---\n' + theme + 'slug: old-name\ndashboard: true\n---\n'
+        self.assertEqual(validate_frontmatter(text, {'theme'}), [])
 
     def test_invalid_schema_and_yaml_fail(self):
         invalid = [self.base.replace('title: Example', 'title: 42'),
@@ -71,7 +77,7 @@ class FrontmatterTests(unittest.TestCase):
                    self.base + 'record_id: not-a-uuid\n', self.base + 'record_id: null\n',
                    self.base + 'aliases: one\n', self.base + 'aliases: [one, one]\n',
                    self.base + 'aliases: [1]\n', self.base + 'aliases: [\n',
-                   self.base + 'dashboard: "false"\n', self.base + 'slug: example\n',
+                   self.base + 'slug: example\n',
                    self.base + 'aliases: &names [one]\nextra: *names\n',
                    self.base + 'aliases: !!python/object:example {}\n']
         for fields in invalid:

@@ -106,8 +106,6 @@ Hypothetical path: `2.core/themes/sample-logistics.md`
 ---
 title: Sample logistics
 type: theme
-slug: sample-logistics
-dashboard: false
 updated: 2030-06-01
 ---
 

@@ -57,8 +57,6 @@ class RecordMetadata(BaseModel):
     updated: str
     record_id: str = Field(default=None, pattern=r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
     aliases: list[str] = Field(default_factory=list)
-    dashboard: bool = False
-    slug: str = Field(default=None, pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 
     @field_validator('title')
     @classmethod
@@ -88,11 +86,13 @@ def validate_frontmatter(text, allowed_types):
         data = read_frontmatter(text)
         if data is None:
             return ['Missing YAML frontmatter']
+        # Ignore retired keys on older records without modifying the source.
+        data.pop('dashboard', None)
+        if data.get('type') == 'theme':
+            data.pop('slug', None)
         record = RecordMetadata.model_validate(data)
         if record.type not in allowed_types:
             return [f'type must be one of: {", ".join(sorted(allowed_types))}']
-        if 'slug' in data and record.type != 'theme':
-            return ['slug is only supported on theme records']
         return []
     except ValidationError as error:
         # Report fields and reasons without echoing potentially private values.
