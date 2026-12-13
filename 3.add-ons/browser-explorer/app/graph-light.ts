@@ -31,7 +31,7 @@ function starTile(near: boolean) {
 export function bindStarField(cy: Core, stage: HTMLElement) {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   stage.style.setProperty("--stars", [starTile(false), starTile(true)].join(", "));
-  const layers = [0.06, 0.16].map(depth => ({ depth, x: 0, y: 0, size: tileSize }));
+  const layers = [0.12, 0.32].map(depth => ({ depth, x: 0, y: 0, size: tileSize }));
   let pan = { ...cy.pan() };
   let zoom = cy.zoom();
 
@@ -169,7 +169,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
     if (isDiamond) {
       diamond(origin, radius + ringGap, true);
     } else {
-      glow(origin, radius * 2 + 42, 0.56);
+      glow(origin, radius * 2 + 80, 0.36);
       ring(origin, radius + ringGap, 0.95, light ? pulseColour : accent);
       if (progress < 1) ring(origin, radius + ringGap + 1 + progress * 36, (light ? 0.48 : 0.45) * (1 - progress) ** 2);
     }

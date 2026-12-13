@@ -457,7 +457,7 @@ test("stars follow the graph viewport at two depths and respect reduced motion",
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await pan(100);
   const moved = await stars();
-  assert.match(moved.position, /50% \+ 6px.*50% \+ 16px/);
+  assert.match(moved.position, /50% \+ 12px.*50% \+ 32px/);
   assert.equal(moved.size, initial.size);
   await pan(-100);
   assert.equal((await stars()).position, "50% 50%, 50% 50%");
