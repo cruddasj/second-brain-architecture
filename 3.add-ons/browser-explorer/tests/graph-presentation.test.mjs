@@ -122,6 +122,9 @@ test("graph styles preserve the cascade and provide independent renderer configu
   for (const texture of textures) assert.ok(texture.startsWith("data:image/svg+xml;base64,"));
   assert.equal(style("node").color, "#ffffff");
   const lightStyles = graphStyles("#6037bc", true, "Arial, sans-serif");
+  const edgeOpacity = rules => rules.filter(rule => rule.selector.startsWith("edge")).map(rule => rule.style.opacity);
+  assert.deepEqual(edgeOpacity(styles), [0.52, 0.64, 0.14, 0.9]);
+  assert.deepEqual(edgeOpacity(lightStyles), [0.36, 0.44, 0.1, 0.55]);
   const lightNode = lightStyles[0].style;
   for (const rule of lightStyles) {
     const image = rule.style["background-image"];

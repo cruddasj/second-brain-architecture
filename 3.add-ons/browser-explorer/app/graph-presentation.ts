@@ -152,18 +152,18 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
         width: 1.4,
         "curve-style": "straight",
         "line-color": "data(edgeColour)",
-        opacity: 0.52,
+        opacity: light ? 0.36 : 0.52,
       },
     },
     {
       selector: "edge.reference",
-      style: { width: 1.3, opacity: 0.64, "line-style": "dashed" },
+      style: { width: 1.3, opacity: light ? 0.44 : 0.64, "line-style": "dashed" },
     },
-    { selector: "edge.dimmed", style: { opacity: 0.14 } },
+    { selector: "edge.dimmed", style: { opacity: light ? 0.1 : 0.14 } },
     { selector: "node.dimmed", style: { opacity: 0.75 } },
     {
       selector: "edge.connected",
-      style: { "line-color": accent, opacity: 0.9, width: 2.2 },
+      style: { "line-color": accent, opacity: light ? 0.55 : 0.9, width: 2.2 },
     },
     {
       selector: ".selected, .keyboard-focus",

@@ -140,7 +140,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       ctx.moveTo(x - dx * tail, y - dy * tail);
       ctx.lineTo(x, y);
       ctx.stroke();
-      glow({ x, y }, 9, 0.5, pulseColour, pulseFade);
+      glow({ x, y }, 9, light ? 0.35 : 0.5, pulseColour, pulseFade);
       ctx.globalAlpha = light ? 1 : 0.8;
       ctx.fillStyle = light ? pulseColour : "white";
       ctx.beginPath();
