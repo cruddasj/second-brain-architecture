@@ -10,6 +10,7 @@ export const themePalette = [
   "#c4c966",
   "#e1c84f",
 ];
+export const lightNodeOutline = "#404040";
 const unthemedColour = "#f4f1ef";
 
 // The texture spans three node diameters. Keep the glow outside
@@ -76,7 +77,7 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
         "background-clip": "none",
         "background-width": "300%",
         "background-height": "300%",
-        "border-color": "#ffffff",
+        "border-color": light ? lightNodeOutline : "#ffffff",
         "bounds-expansion": 28,
         "background-opacity": 0.76,
         "border-opacity": 0.75,

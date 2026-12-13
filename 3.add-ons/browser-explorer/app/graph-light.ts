@@ -1,4 +1,5 @@
 import type { Core } from "cytoscape";
+import { lightNodeOutline } from "./graph-presentation";
 import type { Point } from "./graph-types";
 
 const waveDuration = 2000;
@@ -68,10 +69,10 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 
-  function ring({ x, y }: Point, radius: number, opacity: number) {
+  function ring({ x, y }: Point, radius: number, opacity: number, colour = accent) {
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = accent;
+    ctx.strokeStyle = colour;
     ctx.lineWidth = 1.35;
     ctx.globalAlpha = opacity;
     ctx.stroke();
@@ -83,7 +84,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
     ctx.rotate(Math.PI / 4);
     const half = radius / Math.SQRT2;
     ctx.globalAlpha = selected ? 0.95 : 0.5;
-    ctx.strokeStyle = accent;
+    ctx.strokeStyle = light ? lightNodeOutline : accent;
     ctx.shadowColor = accent;
     ctx.shadowBlur = 10 * Math.min(window.devicePixelRatio, 2);
     ctx.lineWidth = selected ? 2 : 1;
@@ -107,7 +108,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       diamond(origin, radius + ringGap, true);
     } else {
       glow(origin, radius * 2 + 42, 0.56);
-      ring(origin, radius + ringGap, 0.95);
+      ring(origin, radius + ringGap, 0.95, light ? lightNodeOutline : accent);
       if (progress < 1) ring(origin, radius + ringGap + 1 + progress * 36, (light ? 0.95 : 0.45) * (1 - progress) ** 2);
     }
 

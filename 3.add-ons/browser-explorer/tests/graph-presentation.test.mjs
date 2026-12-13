@@ -137,6 +137,8 @@ test("graph styles preserve the cascade and provide independent renderer configu
   }
   assert.equal(lightStyles.find(rule => rule.selector === ".selected, .keyboard-focus").style["underlay-color"], "#ffffff");
   assert.equal(lightNode["font-family"], "Arial, sans-serif");
+  assert.equal(lightNode["border-color"], "#404040");
+  assert.equal(lightNode["border-opacity"], 0.75);
   assert.equal(lightNode.color, "#202336");
   assert.equal(lightNode["background-color"], "#586984");
   const diamond = atob(style("node.theme")["background-image"].split(",")[1]);
