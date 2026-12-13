@@ -18,6 +18,8 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
   const light = document.documentElement.dataset.background === "Light";
   const accent = light ? "#ffffff" : getComputedStyle(canvas).getPropertyValue("--primary").trim();
   const fade = light ? "rgba(255, 255, 255, 0)" : "transparent";
+  const pulseColour = light ? "#404040" : accent;
+  const pulseFade = light ? "#40404000" : fade;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const neighbours = source.neighborhood("node").not(source).nodes();
   const isDiamond = source.hasClass("theme");
@@ -57,10 +59,10 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
   const start = performance.now();
   let frame = 0;
 
-  function glow({ x, y }: Point, radius: number, opacity: number) {
+  function glow({ x, y }: Point, radius: number, opacity: number, colour = accent, end = fade) {
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    gradient.addColorStop(0, accent);
-    gradient.addColorStop(1, fade);
+    gradient.addColorStop(0, colour);
+    gradient.addColorStop(1, end);
     ctx.globalAlpha = opacity;
     ctx.fillStyle = gradient;
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
@@ -129,8 +131,8 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       const y = end.y - dy * (1 - travel);
       const tail = Math.min(0.2, travel);
       const trail = ctx.createLinearGradient(x - dx * tail, y - dy * tail, x, y);
-      trail.addColorStop(0, fade);
-      trail.addColorStop(1, accent);
+      trail.addColorStop(0, pulseFade);
+      trail.addColorStop(1, pulseColour);
       ctx.globalAlpha = light ? 1 : 0.55;
       ctx.strokeStyle = trail;
       ctx.lineWidth = 2;
@@ -138,9 +140,9 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       ctx.moveTo(x - dx * tail, y - dy * tail);
       ctx.lineTo(x, y);
       ctx.stroke();
-      glow({ x, y }, 9, 0.5);
+      glow({ x, y }, 9, 0.5, pulseColour, pulseFade);
       ctx.globalAlpha = light ? 1 : 0.8;
-      ctx.fillStyle = "white";
+      ctx.fillStyle = light ? pulseColour : "white";
       ctx.beginPath();
       ctx.arc(x, y, 1.8, 0, Math.PI * 2);
       ctx.fill();
