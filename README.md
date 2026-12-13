@@ -3,10 +3,10 @@
 ## Contents
 
 * [Overview](#overview)
+* [Why portable memory matters](#why-portable-memory-matters)
 * [What this is](#what-this-is)
 * [What you can use it for](#what-you-can-use-it-for)
 * [What this is not](#what-this-is-not)
-* [Why portable memory matters](#why-portable-memory-matters)
 * [Architecture](#architecture)
 * [Get started](#get-started)
 * [Working with knowledge](#working-with-knowledge)
@@ -25,6 +25,18 @@ It is designed to let knowledge accumulate over time without making that knowled
 This work builds on [Andrej Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), extending the idea of an LLM-maintained Markdown knowledge base into a portable architecture with explicit integration boundaries, governance, source handling and maintenance processes.
 
 If you are an AI agent, read [`AGENTS.md`](AGENTS.md) and [`2.core/CONTRACT.md`](2.core/CONTRACT.md) before doing anything else.
+
+## Why portable memory matters
+
+Durable memory becomes more valuable as it grows. Keeping it inside a particular AI service risks making accumulated knowledge dependent on that provider's products, formats, retention model and continued availability.
+
+This architecture therefore treats durable knowledge as **user-controlled data**.
+
+Core stores that knowledge in ordinary text and Markdown. AI providers, agents and applications interact with it through replaceable integrations rather than becoming the system of record.
+
+Moving to another model, provider or external system should therefore require a new integration, not a new knowledge base.
+
+Git provides version history, attribution, comparison, rollback and a clear canonical state. GitHub is the storage host used by the supplied implementation, but hosting-specific behaviour is isolated behind the Plugin boundary so that the storage provider can also be replaced.
 
 ## What this is
 
@@ -66,18 +78,6 @@ A second brain built with this architecture can support many kinds of long-term 
 > A second brain can accumulate personal, financial, professional and other sensitive information. Use a private repository and restrict access to yourself and integrations you explicitly authorise.
 >
 > Protect local clones, backups and synchronised copies in the same way. Never commit passwords, API keys or other credentials, even to a private repository.
-
-## Why portable memory matters
-
-Durable memory becomes more valuable as it grows. Keeping it inside a particular AI service risks making accumulated knowledge dependent on that provider's products, formats, retention model and continued availability.
-
-This architecture therefore treats durable knowledge as **user-controlled data**.
-
-Core stores that knowledge in ordinary text and Markdown. AI providers, agents and applications interact with it through replaceable integrations rather than becoming the system of record.
-
-Moving to another model, provider or external system should therefore require a new integration, not a new knowledge base.
-
-Git provides version history, attribution, comparison, rollback and a clear canonical state. GitHub is the storage host used by the supplied implementation, but hosting-specific behaviour is isolated behind the Plugin boundary so that the storage provider can also be replaced.
 
 ## Architecture
 
