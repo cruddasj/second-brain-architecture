@@ -75,12 +75,15 @@ test("dark palettes persist across views and the saved repository has a status d
   await expect(page.locator("html")).toHaveAttribute("data-palette", "Purple");
   await expect(page.locator(".connected-repository")).toHaveCount(0);
   const colours = new Set();
-  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green", "Black"]) {
+  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green", "Silver", "Black"]) {
     await picker.selectOption(name);
     await expect(page.locator("html")).toHaveAttribute("data-palette", name);
-    colours.add(await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor));
+    const background = await page.locator(".brain-shell").evaluate(el => getComputedStyle(el).background);
+    colours.add(background);
+    if (name === "Silver") assert.match(background, /radial-gradient/);
+    if (name === "Black") await expect(page.locator(".brain-shell")).toHaveCSS("background-image", "none");
   }
-  assert.equal(colours.size, 6);
+  assert.equal(colours.size, 7);
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
   await expect(page.locator(".navigation-icon").first()).toHaveCSS("color", "rgb(209, 211, 214)");
   await seed(page, snapshot([file("README.md", "# Example")]), "synthetic");
@@ -252,7 +255,7 @@ test("inline code follows the palette while code blocks keep the body colour", a
   const page = await browser.newPage();
   await page.goto(origin + "/settings/");
   await seed(page, snapshot([file("README.md", "# Example\n\nSee `example.md`.\n\n~~~\nexample\n~~~")]));
-  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green", "Black"]) {
+  for (const name of ["Purple", "Blue", "Amber", "Rose", "Green", "Silver", "Black"]) {
     await page.goto(origin + "/settings/");
     await expect(page.locator(".connected-repository")).toBeVisible();
     await page.getByLabel("Colour palette").selectOption(name);
