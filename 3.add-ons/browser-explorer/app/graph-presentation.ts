@@ -108,6 +108,8 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
         "text-margin-y": 14,
       },
     },
+    { selector: "node.zoomed-out", style: { "text-margin-y": 14 } },
+    { selector: "node.collection.zoomed-out", style: { "text-margin-y": 18 } },
     {
       selector: "node.theme",
       style: {

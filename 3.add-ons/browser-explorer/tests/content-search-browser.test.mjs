@@ -539,10 +539,11 @@ test("graph lighting follows selection, filters and reduced motion without movin
     const cy = el._cyreg.cy;
     const node = cy.nodes(".selected").first();
     const label = node.renderedBoundingBox({ includeNodes: false, includeOverlays: false, includeUnderlays: false });
-    const { x, y } = node.renderedPosition();
+    const { y } = node.renderedPosition();
     const clearance = node.renderedWidth() / 2 + 5;
     return node.numericStyle("font-size") * cy.zoom() >= 10 &&
-      (label.y2 < y - clearance || label.x2 < x - clearance || label.x1 > x + clearance);
+      label.y1 > y + clearance &&
+      cy.nodes(".dimmed").first().numericStyle("text-margin-y") === 14;
   })).toBe(true);
   assert.ok(await graph.evaluate(el =>
     el._cyreg.cy.nodes().every(node => node.numericStyle("text-background-opacity") === 0)));
