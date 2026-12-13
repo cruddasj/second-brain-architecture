@@ -1,8 +1,13 @@
 import type { Core } from "cytoscape";
 import type { Point } from "./graph-types";
 
-const waveDuration = 1500;
-const waveCount = 2;
+const waveDuration = 2000;
+const ringGap = 5;
+
+// A diamond's boundary is |x| + |y| = radius.
+function boundaryScale(dx: number, dy: number, diamond: boolean) {
+  return diamond ? Math.abs(dx) + Math.abs(dy) : Math.hypot(dx, dy);
+}
 
 // Draw behind Cytoscape so labels, hit targets and saved positions stay intact.
 export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string) {
@@ -13,6 +18,40 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
   const accent = getComputedStyle(canvas).getPropertyValue("--primary").trim();
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const neighbours = source.neighborhood("node").not(source).nodes();
+  const isDiamond = source.hasClass("theme");
+  const edges = source.connectedEdges().filter(edge => !edge.isLoop()).edges();
+  const endpoints = edges.map(edge => {
+    const outgoing = edge.source().id() === id;
+    return {
+      edge,
+      other: outgoing ? edge.target() : edge.source(),
+      property: outgoing ? "source-distance-from-node" : "target-distance-from-node",
+    };
+  });
+
+  // The ring gap is in screen pixels. Cytoscape measures from the node's
+  // outer edge in graph units, including half the border width.
+  function alignEdges() {
+    const gap = ringGap / cy.zoom() - (source.outerWidth() - source.width()) / 2;
+    const origin = source.position();
+    cy.batch(() => {
+      for (const { edge, other, property } of endpoints) {
+        if (!isDiamond) {
+          edge.style(property, gap);
+          continue;
+        }
+        const dx = other.position("x") - origin.x;
+        const dy = other.position("y") - origin.y;
+        const scale = boundaryScale(dx, dy, isDiamond);
+        edge.style(property, scale ? gap * Math.hypot(dx, dy) / scale : 0);
+      }
+    });
+  }
+  const movingNodes = neighbours.union(source);
+  alignEdges();
+  cy.on("zoom", alignEdges);
+  if (isDiamond) movingNodes.on("position", alignEdges);
+
   const start = performance.now();
   let frame = 0;
 
@@ -60,12 +99,12 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
 
     const origin = source.renderedPosition();
     const radius = source.renderedWidth() / 2;
-    if (source.hasClass("theme")) {
-      diamond(origin, radius + 5, true);
+    if (isDiamond) {
+      diamond(origin, radius + ringGap, true);
     } else {
       glow(origin, radius * 2 + 42, 0.56);
-      ring(origin, radius + 5, 0.95);
-      if (progress < 1) ring(origin, radius + 6 + progress * 36, 0.45 * (1 - progress) ** 2);
+      ring(origin, radius + ringGap, 0.95);
+      if (progress < 1) ring(origin, radius + ringGap + 1 + progress * 36, 0.45 * (1 - progress) ** 2);
     }
 
     const travel = progress / 0.76;
@@ -77,10 +116,15 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       else glow(end, size + 20, 0.32);
       if (travel >= 1) return;
 
-      const dx = end.x - origin.x;
-      const dy = end.y - origin.y;
-      const x = origin.x + dx * travel;
-      const y = origin.y + dy * travel;
+      const vx = end.x - origin.x;
+      const vy = end.y - origin.y;
+      const scale = boundaryScale(vx, vy, isDiamond);
+      if (scale <= radius + ringGap) return;
+      const remaining = 1 - (radius + ringGap) / scale;
+      const dx = vx * remaining;
+      const dy = vy * remaining;
+      const x = end.x - dx * (1 - travel);
+      const y = end.y - dy * (1 - travel);
       const tail = Math.min(0.2, travel);
       const trail = ctx.createLinearGradient(x - dx * tail, y - dy * tail, x, y);
       trail.addColorStop(0, "transparent");
@@ -103,7 +147,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
 
   function pulse(now: number) {
     const wave = Math.max(0, now - start) / waveDuration;
-    if (wave >= waveCount || motion.matches || document.hidden) {
+    if (motion.matches || document.hidden) {
       frame = 0;
       draw();
       return;
@@ -112,21 +156,27 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
     frame = requestAnimationFrame(pulse);
   }
   const redraw = () => { if (!frame) draw(); };
-  const settle = () => {
+  const syncMotion = () => {
     cancelAnimationFrame(frame);
-    frame = 0;
-    draw();
+    pulse(performance.now());
   };
   cy.on("render", redraw);
   canvas.addEventListener("contextrestored", redraw);
-  motion.addEventListener("change", settle);
-  document.addEventListener("visibilitychange", settle);
+  motion.addEventListener("change", syncMotion);
+  document.addEventListener("visibilitychange", syncMotion);
   pulse(start);
   return () => {
     cancelAnimationFrame(frame);
     cy.off("render", redraw);
+    cy.off("zoom", alignEdges);
+    if (isDiamond) movingNodes.off("position", undefined, alignEdges);
+    if (!cy.destroyed()) {
+      cy.batch(() => {
+        for (const { edge, property } of endpoints) edge.removeStyle(property);
+      });
+    }
     canvas.removeEventListener("contextrestored", redraw);
-    motion.removeEventListener("change", settle);
-    document.removeEventListener("visibilitychange", settle);
+    motion.removeEventListener("change", syncMotion);
+    document.removeEventListener("visibilitychange", syncMotion);
   };
 }
