@@ -25,6 +25,14 @@ function node(id, overrides = {}) {
   };
 }
 
+test("labels show 50 characters before clipping without splitting surrogate pairs", () => {
+  const title = "x".repeat(49) + "\u{1F319}";
+  const nodes = [node("a", { title }), node("b", { title: title + "more" })];
+  const elements = graphElements({ nodes, edges: [] }, new Map(), {}, {});
+  assert.deepEqual(elements.map(item => item.data.shortLabel), [title, title + "…"]);
+  assert.equal(elements[1].data.title, title + "more");
+});
+
 test("graph elements retain labels, theme pies, edge identity and directional colours", () => {
   const graph = {
     nodes: [
@@ -58,7 +66,7 @@ test("graph elements retain labels, theme pies, edge identity and directional co
     {},
   );
   const record = elements[1];
-  assert.equal(record.data.shortLabel, "A title longer than tw…");
+  assert.equal(record.data.shortLabel, "A title longer than twenty-four characters");
   assert.equal(record.classes, "record themed multi-theme");
   assert.equal(record.data.themeColour, "red");
   assert.deepEqual(

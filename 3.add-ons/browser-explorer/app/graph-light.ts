@@ -1,9 +1,29 @@
 import type { Core } from "cytoscape";
-import { lightNodeOutline } from "./graph-presentation";
 import type { Point } from "./graph-types";
 
 const waveDuration = 2000;
-const ringGap = 5;
+export const ringGap = 5;
+
+// Bake a stable, high-resolution star field once per mount, outside the animation loop.
+export function starField() {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 1280;
+  const ctx = tile.getContext("2d")!;
+  ctx.scale(2, 2);
+  let seed = 42;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 760; i++) {
+    const x = random() * 640, y = random() * 640;
+    const strength = random() ** 3;
+    ctx.globalAlpha = 0.15 + strength * 0.55;
+    ctx.shadowBlur = strength > 0.85 ? 5 : 0;
+    ctx.shadowColor = "black";
+    ctx.beginPath();
+    ctx.arc(x, y, 0.48 + strength * 0.7, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  return `url(${tile.toDataURL()})`;
+}
 
 // A diamond's boundary is |x| + |y| = radius.
 function boundaryScale(dx: number, dy: number, diamond: boolean) {
@@ -19,8 +39,8 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
   const light = document.documentElement.dataset.background === "Light";
   const accent = light ? "#ffffff" : getComputedStyle(canvas).getPropertyValue("--primary").trim();
   const fade = light ? "rgba(255, 255, 255, 0)" : "transparent";
-  const pulseColour = light ? "#404040" : accent;
-  const pulseFade = light ? "#40404000" : fade;
+  const pulseColour = light ? "#909090" : accent;
+  const pulseFade = light ? "#90909000" : fade;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const neighbours = source.neighborhood("node").not(source).nodes();
   const isDiamond = source.hasClass("theme");
@@ -84,7 +104,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
     ctx.rotate(Math.PI / 4);
     const half = radius / Math.SQRT2;
     ctx.globalAlpha = selected ? 0.95 : 0.5;
-    ctx.strokeStyle = light ? lightNodeOutline : accent;
+    ctx.strokeStyle = light ? pulseColour : accent;
     ctx.shadowColor = accent;
     ctx.shadowBlur = 10 * Math.min(window.devicePixelRatio, 2);
     ctx.lineWidth = selected ? 2 : 1;
@@ -108,8 +128,8 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       diamond(origin, radius + ringGap, true);
     } else {
       glow(origin, radius * 2 + 42, 0.56);
-      ring(origin, radius + ringGap, 0.95, light ? lightNodeOutline : accent);
-      if (progress < 1) ring(origin, radius + ringGap + 1 + progress * 36, (light ? 0.95 : 0.45) * (1 - progress) ** 2);
+      ring(origin, radius + ringGap, 0.95, light ? pulseColour : accent);
+      if (progress < 1) ring(origin, radius + ringGap + 1 + progress * 36, (light ? 0.48 : 0.45) * (1 - progress) ** 2);
     }
 
     const travel = progress / 0.76;
