@@ -113,7 +113,7 @@ test("current graph positions take precedence over saved positions and new-node 
 });
 
 test("graph styles preserve the cascade and provide independent renderer configuration", () => {
-  const styles = graphStyles("#ffca86", "#1b110a");
+  const styles = graphStyles("#ffca86");
   const style = (selector) => styles.find(rule => rule.selector === selector).style;
   const textures = ["node", "node.collection", "node.theme"].map(
     selector => style(selector)["background-image"],
@@ -135,7 +135,10 @@ test("graph styles preserve the cascade and provide independent renderer configu
     assert.equal(svg.match(/cx="50%" cy="50%"/g)?.length, 2);
   }
   assert.equal(style("node")["background-image-containment"], "over");
-  assert.equal(style("node")["text-outline-color"], "#1b110a");
+  assert.equal(style("node")["text-outline-width"], 0);
+  assert.equal(style("node")["border-color"], "#ffffff");
+  assert.equal(style("node")["border-opacity"], 0.38);
+  assert.equal(style(".selected, .keyboard-focus")["border-color"], "#ffca86");
   assert.equal(style("node.multi-theme")["pie-7-background-size"], "data(pieSize7)");
   assert.equal(style("edge.connected")["line-color"], "#ffca86");
   assert.equal(style(".selected, .keyboard-focus")["underlay-color"], "#ffca86");

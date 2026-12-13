@@ -44,7 +44,7 @@ const diamondLight = "data:image/svg+xml;base64," + btoa(`
   </svg>`);
 
 // Return fresh styles for each renderer, preserving the selector cascade.
-export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJson {
+export function graphStyles(accent = "#d0bcff"): StylesheetJson {
   return [
     {
       selector: "node",
@@ -61,7 +61,7 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
         "border-color": "#ffffff",
         "bounds-expansion": 28,
         "background-opacity": 0.76,
-        "border-opacity": 0.12,
+        "border-opacity": 0.38,
         "border-width": 1,
         label: "data(shortLabel)",
         color: "#ffffff",
@@ -70,8 +70,7 @@ export function graphStyles(accent = "#d0bcff", canvas = "#0b0b21"): StylesheetJ
         "font-weight": 400,
         "text-valign": "bottom",
         "text-margin-y": 10,
-        "text-outline-color": canvas,
-        "text-outline-width": 2,
+        "text-outline-width": 0,
         "text-wrap": "none",
         "overlay-opacity": 0,
       },

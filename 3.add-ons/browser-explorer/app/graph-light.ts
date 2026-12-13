@@ -2,7 +2,6 @@ import type { Core } from "cytoscape";
 import type { Point } from "./graph-types";
 
 const waveDuration = 1500;
-const waveCount = 2;
 
 // Draw behind Cytoscape so labels, hit targets and saved positions stay intact.
 export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string) {
@@ -103,7 +102,7 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
 
   function pulse(now: number) {
     const wave = Math.max(0, now - start) / waveDuration;
-    if (wave >= waveCount || motion.matches || document.hidden) {
+    if (motion.matches || document.hidden) {
       frame = 0;
       draw();
       return;
@@ -112,21 +111,20 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
     frame = requestAnimationFrame(pulse);
   }
   const redraw = () => { if (!frame) draw(); };
-  const settle = () => {
+  const syncMotion = () => {
     cancelAnimationFrame(frame);
-    frame = 0;
-    draw();
+    pulse(performance.now());
   };
   cy.on("render", redraw);
   canvas.addEventListener("contextrestored", redraw);
-  motion.addEventListener("change", settle);
-  document.addEventListener("visibilitychange", settle);
+  motion.addEventListener("change", syncMotion);
+  document.addEventListener("visibilitychange", syncMotion);
   pulse(start);
   return () => {
     cancelAnimationFrame(frame);
     cy.off("render", redraw);
     canvas.removeEventListener("contextrestored", redraw);
-    motion.removeEventListener("change", settle);
-    document.removeEventListener("visibilitychange", settle);
+    motion.removeEventListener("change", syncMotion);
+    document.removeEventListener("visibilitychange", syncMotion);
   };
 }

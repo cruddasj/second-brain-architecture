@@ -69,8 +69,8 @@ build and preview. Serve only `out/`.
 ## Exploring notes
 
 The graph shows Core records and explicit relationships. Filter by collection,
-select a node to see linked files, or drag nodes to rearrange them. Two pulses
-trace direct connections unless your device prefers reduced motion. Tap the
+select a node to see linked files, or drag nodes to rearrange them. Pulses trace
+direct connections while a node is selected, unless you prefer reduced motion. Tap the
 background to clear the selection, or press Escape on a focused node. Positions
 are saved locally. **Arrange graph** moves visible nodes. **Reset layout**
 clears all saved positions first.
