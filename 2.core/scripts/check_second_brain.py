@@ -133,7 +133,6 @@ UUID4_PATTERN = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
 )
 
-LINK_PATTERN = re.compile(r"(?<!!)\[[^]]+\]\(([^)]+)\)")
 ENTRY_PATTERN = re.compile(r"^- \[(state|event):([a-z0-9][a-z0-9-]*)\](.*)$")
 DATE_PATTERN = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 SOURCE_FIELD_PATTERN = re.compile(r"^- ([A-Za-z][A-Za-z ]*):\s*(.*?)\s*$", re.MULTILINE)
@@ -1126,7 +1125,7 @@ def main(argv: list[str] | None = None) -> int:
             if not has_frontmatter(path):
                 errors.append(f"Missing YAML frontmatter: {relative}")
             core_relative = path.relative_to(CORE).as_posix()
-            if path.name != ".gitkeep" and core_relative not in index_text:
+            if core_relative not in index_text:
                 errors.append(f"Page not listed in 2.core/index.md: {core_relative}")
 
         if path.is_relative_to(CORE / "themes"):
