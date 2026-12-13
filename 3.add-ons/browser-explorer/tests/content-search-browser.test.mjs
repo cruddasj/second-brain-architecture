@@ -437,6 +437,38 @@ test("two fingers rotate the mobile graph, preserve pinch zoom and save position
   assert.ok(await zoom() < restoredZoom);
 });
 
+test("stars follow the graph viewport at two depths and respect reduced motion", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(origin + "/settings/");
+  await seed(page, snapshot([file("2.core/knowledge/one.md", "# Alpha")]));
+  await page.goto(origin + "/");
+  const graph = page.locator(".cytoscape-graph");
+  await expect(page.getByRole("button", { name: /^Alpha\./ })).toBeAttached();
+  const stars = () => graph.evaluate(el => {
+    const style = getComputedStyle(el.parentElement, "::before");
+    return { position: style.maskPosition, size: style.maskSize };
+  });
+  const pan = x => graph.evaluate((el, x) => { el._cyreg.cy.panBy({ x, y: 0 }); }, x);
+  const initial = await stars();
+  await pan(100);
+  assert.deepEqual(await stars(), initial);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await pan(100);
+  const moved = await stars();
+  assert.match(moved.position, /50% \+ 6px.*50% \+ 16px/);
+  assert.equal(moved.size, initial.size);
+  await pan(-100);
+  assert.equal((await stars()).position, "50% 50%, 50% 50%");
+  await graph.evaluate(el => {
+    const cy = el._cyreg.cy;
+    cy.zoom({ level: cy.zoom() / 2, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+  });
+  const [far, near] = (await stars()).size.split(",").map(parseFloat);
+  assert.ok(near < far && far < 640);
+});
+
 test("graph lighting follows selection, filters and reduced motion without moving nodes", async t => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });

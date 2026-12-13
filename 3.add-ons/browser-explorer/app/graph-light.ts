@@ -5,16 +5,19 @@ const waveDuration = 2000;
 export const ringGap = 5;
 
 // Bake a stable, high-resolution star field once per mount, outside the animation loop.
-export function starField() {
+const tileSize = 640;
+
+function starTile(near: boolean) {
   const tile = document.createElement("canvas");
-  tile.width = tile.height = 1280;
+  tile.width = tile.height = tileSize * 2;
   const ctx = tile.getContext("2d")!;
   ctx.scale(2, 2);
   let seed = 42;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 760; i++) {
-    const x = random() * 640, y = random() * 640;
+    const x = random() * tileSize, y = random() * tileSize;
     const strength = random() ** 3;
+    if ((strength > 0.4) !== near) continue;
     ctx.globalAlpha = 0.15 + strength * 0.55;
     ctx.shadowBlur = strength > 0.85 ? 5 : 0;
     ctx.shadowColor = "black";
@@ -23,6 +26,45 @@ export function starField() {
     ctx.fill();
   }
   return `url(${tile.toDataURL()})`;
+}
+
+export function bindStarField(cy: Core, stage: HTMLElement) {
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  stage.style.setProperty("--stars", [starTile(false), starTile(true)].join(", "));
+  const layers = [0.06, 0.16].map(depth => ({ depth, x: 0, y: 0, size: tileSize }));
+  let pan = { ...cy.pan() };
+  let zoom = cy.zoom();
+
+  function update() {
+    const next = cy.pan();
+    const ratio = cy.zoom() / zoom;
+    // Separate translation from zoom about the centre of the stage.
+    const dx = next.x - pan.x + (cy.width() / 2 - pan.x) * (ratio - 1);
+    const dy = next.y - pan.y + (cy.height() / 2 - pan.y) * (ratio - 1);
+    if (!motion.matches) {
+      for (const layer of layers) {
+        // Scale less than the graph, keeping the same pinch or wheel anchor.
+        const scale = ratio ** layer.depth;
+        const travel = ratio === 1 ? layer.depth : (scale - 1) / (ratio - 1);
+        layer.x = layer.x * scale + dx * travel;
+        layer.y = layer.y * scale + dy * travel;
+        layer.size *= scale;
+      }
+      stage.style.setProperty("--star-position", layers.map(({ x, y }) =>
+        `calc(50% + ${x}px) calc(50% + ${y}px)`).join(", "));
+      stage.style.setProperty("--star-size", layers.map(({ size }) =>
+        `${size}px`).join(", "));
+    }
+    pan = { ...next };
+    zoom = cy.zoom();
+  }
+
+  update();
+  cy.on("viewport", update);
+  return () => {
+    cy.off("viewport", update);
+    for (const name of ["--stars", "--star-position", "--star-size"]) stage.style.removeProperty(name);
+  };
 }
 
 // A diamond's boundary is |x| + |y| = radius.

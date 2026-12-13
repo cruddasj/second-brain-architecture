@@ -4,7 +4,7 @@ import cytoscape, { type Core, type NodeCollection, type NodeSingular } from "cy
 import { useCallback, useEffect, useRef } from "react";
 import { createDragPhysics } from "./drag-physics";
 import { placeLabels } from "./graph-labels";
-import { lightConnections, starField } from "./graph-light";
+import { bindStarField, lightConnections } from "./graph-light";
 import { bindGraphRotation } from "./graph-rotation";
 import type { GraphData, Point } from "./graph-types";
 import { graphElements, graphStyles } from "./graph-presentation";
@@ -107,7 +107,6 @@ export function useGraphRenderer({
   useEffect(() => {
     if (!containerRef.current) return;
     const stage = containerRef.current.parentElement;
-    stage?.style.setProperty("--stars", starField());
     const palette = getComputedStyle(containerRef.current);
     const cy = cytoscape({
       container: containerRef.current,
@@ -126,6 +125,7 @@ export function useGraphRenderer({
         palette.fontFamily,
       ),
     });
+    const disposeStars = stage && bindStarField(cy, stage);
     cy.on("tap", "node", (event) => selectNode(event.target.id()));
     cy.on("tap", (event) => {
       if (event.target === cy) selectNode(null);
@@ -316,6 +316,7 @@ export function useGraphRenderer({
       motion.removeEventListener("change", suspend);
       resizeObserver.disconnect();
       cyRef.current = null;
+      disposeStars?.();
       cy.destroy();
       window.clearTimeout(labelTimer);
     };
