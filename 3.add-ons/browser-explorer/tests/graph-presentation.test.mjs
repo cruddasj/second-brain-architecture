@@ -125,7 +125,12 @@ test("graph styles preserve the cascade and provide independent renderer configu
   const lightNode = lightStyles[0].style;
   for (const rule of lightStyles) {
     const image = rule.style["background-image"];
-    if (image) assert.match(atob(image.split(",")[1]), /#ffffff/);
+    if (!image) continue;
+    const svg = atob(image.split(",")[1]);
+    assert.match(svg, /<feOffset dy="9"/);
+    assert.match(svg, /operator="out"/);
+    assert.match(svg, rule.selector === "node.theme" ? /<path/ : /<circle/);
+    assert.doesNotMatch(atob(style(rule.selector)["background-image"].split(",")[1]), /feOffset/);
   }
   assert.equal(lightStyles.find(rule => rule.selector === ".selected, .keyboard-focus").style["underlay-color"], "#ffffff");
   assert.equal(lightNode["font-family"], "Arial, sans-serif");

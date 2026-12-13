@@ -43,9 +43,25 @@ const diamondLight = (colour: string) => "data:image/svg+xml;base64," + btoa(`
     <path d="M0 -50 50 0 0 50 -50 0Z" fill="${colour}" filter="url(#blur)"/>
   </svg>`);
 
+// The texture is drawn over the fill. Cut out the node so the shadow
+// cannot darken labels, theme segments or the selected node's interior.
+function nodeShadow(shape: "circle" | "diamond") {
+  const outline = shape === "circle" ? '<circle r="50"/>' : '<path d="M0 -50 50 0 0 50 -50 0Z"/>';
+  return "data:image/svg+xml;base64," + btoa(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="-150 -150 300 300">
+      <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="9"/>
+        <feOffset dy="9"/>
+        <feComposite in2="SourceAlpha" operator="out"/>
+      </filter>
+      <g fill="#172038" opacity=".32" filter="url(#shadow)">${outline}</g>
+    </svg>`);
+}
+
 // Return fresh styles for each renderer, preserving the selector cascade.
 export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "sans-serif"): StylesheetJson {
-  const glow = (colour: string) => light ? "#ffffff" : colour;
+  const shadow = light ? nodeShadow("circle") : null;
+  const texture = (colour: string) => shadow ?? nodeLight(colour);
   const neutral = light ? "#586984" : unthemedColour;
   return [
     {
@@ -55,7 +71,7 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
         height: 28,
         shape: "ellipse",
         "background-color": neutral,
-        "background-image": nodeLight(glow(neutral)),
+        "background-image": texture(neutral),
         "background-image-containment": "over",
         "background-clip": "none",
         "background-width": "300%",
@@ -83,7 +99,7 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
         width: 44,
         height: 44,
         "background-color": accent,
-        "background-image": nodeLight(glow(accent)),
+        "background-image": texture(accent),
         "bounds-expansion": 44,
         "font-size": 15,
         "font-weight": 500,
@@ -97,7 +113,7 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
         height: 36,
         shape: "diamond",
         "background-color": "#35b8b4",
-        "background-image": diamondLight(glow("#35b8b4")),
+        "background-image": light ? nodeShadow("diamond") : diamondLight("#35b8b4"),
         "bounds-expansion": 36,
         "font-weight": 500,
       },
@@ -108,7 +124,7 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
     },
     ...themePalette.map((colour) => ({
       selector: `node.themed[themeColour = "${colour}"]`,
-      style: { "background-image": nodeLight(glow(colour)) },
+      style: { "background-image": texture(colour) },
     })),
     {
       selector: "node.multi-theme",
@@ -155,7 +171,7 @@ export function graphStyles(accent = "#d0bcff", light = false, fontFamily = "san
         "border-color": accent,
         "border-opacity": 0.9,
         "border-width": 2,
-        "underlay-color": glow(accent),
+        "underlay-color": light ? "#ffffff" : accent,
         "underlay-opacity": 0.18,
         "underlay-padding": 7,
         "underlay-shape": "ellipse",

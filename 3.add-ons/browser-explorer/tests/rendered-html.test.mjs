@@ -281,7 +281,7 @@ test("selection opens details while filters and neighbour focus update Cytoscape
 test("selected nodes use a pulsing circular halo without a pointer-down box", async () => {
   const source = await readGraphSource();
   assert.match(source, /"underlay-shape": "ellipse"/);
-  assert.match(source, /"underlay-color": glow\(accent\)/);
+  assert.match(source, /"underlay-color": light \? "#ffffff" : accent/);
   assert.match(source, /"overlay-opacity": 0/);
   assert.match(source, /requestAnimationFrame\(pulse\)/);
   assert.match(source, /prefers-reduced-motion: reduce/);

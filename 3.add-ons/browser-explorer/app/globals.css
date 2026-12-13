@@ -609,7 +609,10 @@ body:has(.brain-shell) { overflow: hidden; }
 
 [data-background="Light"] .application-menu a[aria-current="page"] { background-color: var(--surface-8); color: var(--primary); }
 [data-background="Light"] :is(.setup-link, .connection-token-help a, .record-toc a):hover { color: var(--text); }
-[data-background="Light"] .graph-stage { --graph-neutral: #586984; --graph-canvas: #f7f9fc; }
+[data-background="Light"] .graph-stage {
+  --graph-neutral: #586984;
+  background: radial-gradient(circle, color-mix(in srgb, var(--primary) 12%, transparent) .8px, transparent 1px) center / 24px 24px #f7f9fc;
+}
 [data-background="Light"] :is(.graph-controls, .graph-actions, .graph-legend) {
   border-color: var(--line-soft);
   color: var(--text);
@@ -622,7 +625,7 @@ body:has(.brain-shell) { overflow: hidden; }
 [data-background="Light"] .graph-controls:focus-within { border-color: var(--focus); }
 [data-background="Light"] .graph-workspace {
   --shadow: #fff;
-  box-shadow: 0 0 22px white;
+  box-shadow: none;
 }
 [data-background="Light"] .graph-legend i { box-shadow: 0 0 6px white; }
 @media (min-width: 681px) {
