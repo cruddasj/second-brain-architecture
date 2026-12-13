@@ -1,7 +1,7 @@
 ---
 title: Source-control and memory transaction policy
 type: system
-updated: 2026-12-11
+updated: 2026-12-13
 ---
 
 # Source-control and memory transaction policy
@@ -24,14 +24,10 @@ Retrieval uses only the remote default branch unless the user explicitly asks ab
 
 ## Default write route
 
-Choose the write route from the complete set of changed paths:
-
-- If any changed path is under `3.add-ons/`, use a topic branch and pull request by default.
-- If no changed path is under `3.add-ons/`, make one focused commit directly to the latest remote default branch by default. This includes changes confined to `2.core/`, `1.plugins/` or repository-level files.
-- A mixed change that includes `3.add-ons/` uses a pull request for the whole logical change.
-- The user's current explicit instruction may override this default for a particular change.
-
-A direct write must still start from the latest remote default branch, pass the required validation and remain one focused logical commit. A pull-request change remains proposed until merged.
+Check **all** changed paths. If any fall under `3.add-ons/`, use one topic
+branch and pull request for the entire change. Otherwise commit directly
+to the latest remote default branch. An explicit user instruction can
+override the route. Both routes require validation and one focused commit.
 
 ## Architecture synchronisation
 
@@ -96,70 +92,47 @@ maintenance separate from private instance sync history and follow the
 
 ## Transaction identity
 
-Assign one stable UUIDv4 transaction ID before editing.
+Before editing, generate one opaque UUIDv4 with a standard UUID library or
+trusted platform function. Use canonical lowercase, hyphenated text. Never
+encode meaningful data. Use it in every changed record, the commit scope and any
+required Activity Log entry. A canonical ID is immutable and never reusable.
 
-Use the canonical lowercase UUID text form:
-
-```text
-xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx
-```
-
-Generate the UUID with a standard UUID library or trusted platform function. Do not hand-build it from dates, project names, provider names, operation types or other meaningful text. A transaction ID is an opaque identity only; human-readable meaning belongs in the record content, Activity Log description and commit message.
-
-Use the same UUID in every changed record, the commit-message scope and any
-Activity Log entry required by the [authorised save workflow](operating-rules.md#authorised-save-workflow). Once a transaction becomes canonical, its UUID is immutable and must never be reassigned to another transaction.
-
-Example UUIDv4 transaction IDs:
-
-```text
-550e8400-e29b-41d4-a716-446655440000
-9f7c2e13-8b65-4d2a-a6f1-6cbe7e649b77
-```
-
-A commit cannot contain its own SHA without changing that SHA. When logging,
-record `Commit: enclosing commit`. Always return the actual SHA after committing.
-Locate a commit by its transaction UUID or, for logged changes, with
-`git log -- 2.core/system/activity-log.md`.
-
-For a pull request, the topic-branch SHA is only a proposal receipt. Squash, rebase or merge may produce a different canonical SHA. After merge, report the final commit reachable from the default branch; the transaction UUID remains the stable cross-reference.
+Find the commit by UUID or, for logged changes, with
+`git log -- 2.core/system/activity-log.md`. A commit cannot contain its own
+SHA. Report the actual SHA in the receipt. A PR's SHA identifies a proposal.
+After merge, report the commit reachable from the remote default branch,
+which can have a different SHA. The UUID stays the same.
 
 ### Transaction referential integrity
 
-Each transaction referenced by a saved `[state:...]` or `[event:...]` entry must
-have exactly one matching H2 entry in `2.core/system/activity-log.md`. Use these
-fields beneath a dated description (this is synthetic documentation only):
+Each saved `[state:...]` or `[event:...]` transaction must match exactly one
+H2 in `2.core/system/activity-log.md`. Use a dated description and these
+fields once each.
 
 ```markdown
-## 2026-01-01 — Update synthetic project
-- Transaction: 550e8400-e29b-41d4-a716-446655440000
-- Affected paths: `2.core/knowledge/projects/synthetic-project.md`, `2.core/system/activity-log.md`
+## YYYY-MM-DD Update description
+- Transaction: <transaction UUID>
+- Affected paths: <path>, 2.core/system/activity-log.md
 - Commit: enclosing commit
 ```
 
-`Transaction` is one opaque identifier, plain or in backticks. `Affected paths`
-is one comma-separated list of exact repository-relative file paths, plain or
-in backticks; `Paths` is also accepted. Include every affected path, including
-each record referencing the transaction. The validator checks coverage of those
-referencing records; it cannot reconstruct the whole historical diff. Paths need
-not still exist, because the log survives removal. The `Commit` field must appear
-once with the literal value `enclosing commit`; a SHA or pending placeholder does
-not express this relationship. This check validates the saved text, not Git
-ancestry or the actual enclosing SHA.
+List every affected repository-relative file path exactly, comma-separated,
+including all referencing records. Paths and the identifier may use backticks.
+`Paths` is accepted for `Affected paths`. Keep `enclosing commit` literal.
+Retain entries even after paths or references disappear.
 
-The Core validator reports missing or duplicate matching entries and incomplete
-or malformed transaction, path and commit fields with record/log locations.
-It matches existing legacy identifiers exactly without requiring their migration;
-new transactions still require UUIDv4 under the identity policy above.
+#### Validator coverage
 
-The check covers structured state and event entries in live Core knowledge,
-memory, source notes, themes and system registers. It ignores fenced code,
-comments and frontmatter. Templates, worked examples, documentation, scripts and
-test fixtures, raw sources, archives, Plugins and Add-ons are outside this join.
-A fictional record placed in a live record location is checked like any other
-record; fixture tests deliberately build such temporary repositories and provide
-their own synthetic Activity Log. The public scaffold needs no log entries for
-its teaching examples. Log entries with no current references are retained and
-are not audited by this check.
+The validator reports missing or duplicate matches, malformed fields and
+missing referencing paths with locations. It matches legacy IDs exactly
+without requiring migration. It cannot prove the complete diff, Git ancestry
+or SHA and does not audit unreferenced entries.
+
+The check joins live Core knowledge, memory, source notes, themes and system
+registers to the log, including fictional records placed there. It ignores
+fenced code, comments and frontmatter. Templates, worked examples, documentation,
+scripts, test fixtures, raw sources, archives, Plugins and Add-ons are outside
+the join. Fixture tests use temporary repositories with synthetic logs.
 
 ### Legacy transaction IDs
 
@@ -177,14 +150,15 @@ The UUID is the permanent identity. Human-readable labels and legacy aliases are
 
 ## Remember transaction
 
-Use the [authorised save workflow](operating-rules.md#authorised-save-workflow) for editing, logging and validation. Persistence adds these requirements:
-
-1. Fetch the latest remote default branch and stop on unresolved divergence or conflicts.
-2. Keep one logical transaction in one focused commit, using its UUID in the commit-message scope.
-3. Apply the default write route above unless the current instruction overrides it. A branch or open pull request remains proposed until its commit is reachable from the remote default branch.
-4. Return the actual commit receipt using the [save confirmation format](operating-rules.md#save-confirmation-format). For a proposal, identify that no canonical commit exists yet.
-
-For example, `system(<transaction-uuid>): update routing policy` labels an architecture change without embedding a mutable fact in the message.
+1. Complete editing, logging and validation under the
+   [save workflow](operating-rules.md#authorised-save-workflow).
+2. Fetch the latest remote default branch before persistence. Stop on
+   unresolved divergence or conflicts.
+3. Persist one focused commit via the [selected route](#default-write-route)
+   with the transaction UUID as scope, e.g.
+   `system(<transaction-uuid>): update routing policy`.
+4. Return the [receipt](operating-rules.md#save-confirmation-format).
+   Mark proposals as having no canonical commit yet.
 
 ## Corrections
 
