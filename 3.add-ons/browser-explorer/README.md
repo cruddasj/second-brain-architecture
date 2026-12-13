@@ -84,6 +84,17 @@ content. Within a file, press Enter or Shift+Enter to move between matches.
 See the [Core record policy](../../2.core/system/record-structure-policy.md)
 for link resolution and frontmatter rules.
 
+The reader supports nested formatting, tables, task lists, reference links,
+autolinks and quoted alerts. Start a quote with `> [!IMPORTANT]`, `> [!NOTE]`,
+`> [!TIP]`, `> [!WARNING]` or `> [!CAUTION]` on its own line. Raw HTML stays inert.
+
+Embed a tracked image with `![Description](../images/map.png)`. Paths resolve
+from the note or from the repository root if they start with `/`. Refresh
+content once after updating the app to include images in your offline copy.
+The reader keeps up to 200 referenced images (25 MiB total) in PNG, JPEG, GIF,
+WebP, AVIF or SVG format. Missing images show their alternative text. External
+web images load only when you choose to contact the named site.
+
 [Graph screenshot](../../assets/images/knowledge-graph.png) ·
 [Filtered graph](../../assets/images/knowledge-graph-collection-filtered.png) ·
 [Markdown reader](../../assets/images/markdown-reader.png)

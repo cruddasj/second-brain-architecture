@@ -1,3 +1,4 @@
+import { collectImages } from "../offline/reader-markdown.mjs";
 import { buildGraph, markdownFileEntry } from "../offline/snapshot.mjs";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -10,11 +11,11 @@ const repositoryRoot = path.resolve(addonRoot, "../..");
 const execFileAsync = promisify(execFile);
 const excludedDirectories = new Set([".git", ".next", "node_modules"]);
 
-async function committedMarkdownFiles() {
-  const { stdout } = await execFileAsync("git", ["ls-files", "-z", "--", "*.md"], { cwd: repositoryRoot, encoding: "buffer", maxBuffer: 10 * 1024 * 1024 });
+async function trackedFiles() {
+  const { stdout } = await execFileAsync("git", ["ls-files", "-z"], { cwd: repositoryRoot, encoding: "buffer", maxBuffer: 10 * 1024 * 1024 });
   return stdout.toString("utf8").split("\0").filter(Boolean)
     .map((value) => value.replaceAll("\\", "/"))
-    .filter((value) => value.endsWith(".md") && !value.split("/").some((part) => excludedDirectories.has(part)))
+    .filter((value) => !value.split("/").some((part) => excludedDirectories.has(part)))
     .filter((value) => { const resolved = path.resolve(repositoryRoot, value); return resolved.startsWith(`${repositoryRoot}${path.sep}`); })
     .sort((a, b) => a.localeCompare(b));
 }
@@ -42,9 +43,10 @@ async function loadGraph(indexEntries) {
   return buildGraph(entries, [...indexEntries, ...entries]);
 }
 
-async function loadMarkdownIndex() {
+async function loadMarkdownIndex(tracked) {
   const files = [];
-  for (const relativePath of await committedMarkdownFiles()) {
+  for (const relativePath of tracked) {
+    if (!relativePath.endsWith(".md")) continue;
     const candidate = path.join(repositoryRoot, relativePath);
     const realPath = await fs.realpath(candidate);
     if (!realPath.startsWith(`${repositoryRoot}${path.sep}`)) continue;
@@ -54,14 +56,22 @@ async function loadMarkdownIndex() {
   return { files };
 }
 
-const markdown = await loadMarkdownIndex();
+const tracked = new Set(await trackedFiles());
+const markdown = await loadMarkdownIndex(tracked);
+const images = await collectImages(markdown.files, async (relative, limit) => {
+  if (!tracked.has(relative)) return;
+  const candidate = path.join(repositoryRoot, relative);
+  const real = await fs.realpath(candidate).catch(() => null);
+  if (real !== candidate || (await fs.stat(real)).size > limit) return;
+  return { sha: "", content: await fs.readFile(real, "base64") };
+});
 const output = {
   schemaVersion: 5,
   source: "committed repository Markdown plus Core-only graph records (read-only; no dashboard flag required)",
   graph: await loadGraph(markdown.files),
   markdown,
 };
-output.snapshot = { version: 1, repositoryId: 0, repository: "Local checkout", branch: "local", commit: "", checkedAt: new Date().toISOString(), downloadedAt: new Date().toISOString(), files: output.markdown.files.map(({ path, content }) => ({ path, content, sha: "" })) };
+output.snapshot = { images, version: 1, repositoryId: 0, repository: "Local checkout", branch: "local", commit: "", checkedAt: new Date().toISOString(), downloadedAt: new Date().toISOString(), files: output.markdown.files.map(({ path, content }) => ({ path, content, sha: "" })) };
 output.markdown.files = output.markdown.files.map(({ path, title, filename, folders }) => ({ path, title, filename, folders }));
 
 await fs.mkdir(path.join(addonRoot, "public"), { recursive: true });

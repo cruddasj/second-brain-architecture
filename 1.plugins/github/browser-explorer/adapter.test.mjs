@@ -73,3 +73,23 @@ test("failures, cancellation, invalid repositories and oversized snapshots never
   await assert.rejects(downloadSnapshot({...options(mock().request, first), signal: controller.signal}), {name:"AbortError"});
   assert.deepEqual(first, before);
 });
+
+test("refresh upgrades text-only snapshots and reuses referenced image blobs", async () => {
+  const picture = { path: "map.png", content: "synthetic", sha: sha(30) };
+  const entries = [...files, picture, { ...picture, path: "other.png", sha: sha(31) }];
+  const previous = await downloadSnapshot(options(mock({ entries }).request));
+  assert.equal(previous.images, undefined);
+  const collectImages = async (_, read) => {
+    const image = await read("map.png", 100);
+    assert.equal(await read("other.png", 2), undefined);
+    return { "map.png": { sha: image.sha, src: "data:image/png;base64," + image.content } };
+  };
+  const api = mock({ entries });
+  const upgraded = await downloadSnapshot({ ...options(api.request, previous), collectImages });
+  assert.equal(upgraded.images["map.png"].src, "data:image/png;base64,c3ludGhldGlj");
+  assert.equal(api.calls.filter(call => call.url.includes("/git/blobs/")).length, 1);
+  const changed = mock({ entries, commit: sha(4) });
+  const refreshed = await downloadSnapshot({ ...options(changed.request, upgraded), collectImages });
+  assert.deepEqual(refreshed.images, upgraded.images);
+  assert.equal(changed.calls.filter(call => call.url.includes("/git/blobs/")).length, 0);
+});

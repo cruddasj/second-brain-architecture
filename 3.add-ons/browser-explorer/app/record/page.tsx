@@ -8,6 +8,8 @@ import { useBrain } from "../brain-provider";
 import { headingOutline } from "../records/[...path]/markdown-content";
 import RecordSearch from "./record-search";
 import TableOfContents from "../records/[...path]/table-of-contents";
+import { imagePath } from "../../offline/reader-markdown.mjs";
+import "./reader.css";
 import { readerLink } from "../../offline/links.mjs";
 
 function recordPath() {
@@ -33,6 +35,10 @@ export default function RecordPage() {
   const resolveWiki = useMemo(() => createWikilinkIndex(snapshot?.files || []), [snapshot]);
   const relativePath = useSyncExternalStore(subscribeRecordPath, recordPath, serverRecordPath);
   const markdown = snapshot?.files.find(file => file.path === relativePath)?.content;
+  function resolveImage(href: string) {
+    const path = imagePath(relativePath, href);
+    return path ? snapshot?.images?.[path]?.src : undefined;
+  }
   const sections = markdown === undefined ? [] : headingOutline(markdown).filter(heading => heading.level > 1);
   useEffect(() => {
     if (markdown === undefined) return;
@@ -48,7 +54,7 @@ export default function RecordPage() {
   </div>;
   return <ApplicationShell><main className="record-shell" ref={reader} tabIndex={-1}
     onScroll={({ currentTarget }) => setShowTop(currentTarget.scrollTop > currentTarget.clientHeight / 2)}>
-    {loading ? renderRecord(<p role="status">Loading saved content…</p>) : markdown === undefined ? renderRecord(<><h2>File unavailable</h2><p>This file is not in the current snapshot. It may have been deleted or renamed.</p><a href={appPath("/markdown/")}>Browse Markdown files</a></>) : <RecordSearch key={relativePath} markdown={markdown} resolveLink={href => readerLink(relativePath, href, resolveWiki)}>{renderRecord}</RecordSearch>}
+    {loading ? renderRecord(<p role="status">Loading saved content…</p>) : markdown === undefined ? renderRecord(<><h2>File unavailable</h2><p>This file is not in the current snapshot. It may have been deleted or renamed.</p><a href={appPath("/markdown/")}>Browse Markdown files</a></>) : <RecordSearch key={relativePath} markdown={markdown} resolveImage={resolveImage} resolveLink={href => readerLink(relativePath, href, resolveWiki)}>{renderRecord}</RecordSearch>}
     {showTop && markdown !== undefined && <button className="record-back-top" type="button" onClick={backToTop}>
       <i className="fa-solid fa-arrow-up" aria-hidden="true" />Back to top
     </button>}
