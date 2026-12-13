@@ -52,6 +52,33 @@ class FreshnessAuditTests(unittest.TestCase):
             self.assertEqual(report["summary"]["stale_state_entries"], 3)
             self.assertEqual(len(report["always_loaded"][0]["state_claims"]), 1)
 
+    def test_decision_review_window_and_scope(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            header = "---\ntype: decision\ntitle: Pilot\n---\n## Review plan\n"
+            for name, value in {
+                "late": "2026-01-01", "today": "2026-01-02", "soon": "2026-02-01",
+                "later": "2026-02-02", "closed": "None", "invalid": "2026-02-30",
+                "duplicate": "None\n- Review on: 2026-01-01",
+            }.items():
+                self.write(root, f"knowledge/projects/{name}.md", header + "- Review on: " + value)
+            self.write(root, "knowledge/missing.md", header +
+                       "~~~\n- Review on: None\n~~~\n<!-- - Review on: None -->\n"
+                       "## Event log\n- Review on: 2026-01-01\n")
+            for folder in ("archive/knowledge", "templates", "examples"):
+                self.write(root, folder + "/skip.md", header)
+            self.write(root, "knowledge/ordinary.md", header.replace("decision", "knowledge"))
+            report = AUDIT.build_report(root, as_of=date(2026, 1, 2), stale_after_days=180,
+                                        always_loaded=[], subjects=[])
+            reviews = report["decision_reviews"]
+            self.assertEqual(report["summary"]["decision_reviews"], 6)
+            self.assertEqual([item["status"] for item in reviews[:3]],
+                             ["overdue", "due today", "upcoming"])
+            self.assertEqual([item["days_until"] for item in reviews[:3]], [-1, 0, 30])
+            self.assertCountEqual([item["status"] for item in reviews[3:]],
+                                  ["missing", "invalid", "ambiguous"])
+            self.assertIn("knowledge/projects/late.md:6 Pilot - overdue", AUDIT.render_text(report))
+
     def test_subject_scan_reports_comparable_value_drift_candidates(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -26,4 +26,4 @@ For missing, stale or truncated context, pause affected work. Retrieve it throug
 
 ## Authorised changes
 
-Before editing, apply the **Save gate** and check access to validation and commit evidence. Follow **Authorised write outcome** for logging by destination, validation and persistence. Use **Save confirmation format** in `2.core/system/operating-rules.md` for every attempted save. Distinguish proposals from verified canonical commits.
+Before editing, apply the **Save gate** and check access to validation and commit evidence. Follow **Authorised write outcome** for logging by destination, validation and persistence. Use **Save confirmation** in `2.core/system/operating-rules.md` for every attempted save. Distinguish proposals from verified canonical commits.

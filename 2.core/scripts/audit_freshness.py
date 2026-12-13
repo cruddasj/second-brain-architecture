@@ -11,6 +11,10 @@ from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 
+import record_text
+
+REVIEW_WINDOW_DAYS = 30
+
 
 ENTRY_PATTERN = re.compile(r"^- \[(state|event):([a-z0-9][a-z0-9-]*)\](.*)$")
 DATE_PATTERN = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
@@ -160,6 +164,39 @@ def subject_values(files: list[Path], root: Path, subject: str) -> list[Comparab
     return sorted(values, key=lambda item: (item.kind, item.value, item.path, item.line))
 
 
+def decision_review(path: Path, display_path: str, as_of: date) -> dict | None:
+    """Read the next scheduled review, leaving outcome interpretation to the auditor."""
+    text = path.read_text(encoding="utf-8")
+    fields = record_text.metadata(text)
+    if fields.get("type") != "decision":
+        return None
+    plans = [s for s in record_text.sections(text) if s["title"] == "Review plan"]
+    dates = []
+    for plan in plans:
+        for number, line in enumerate(record_text.visible_lines(plan["text"]), plan["line"]):
+            match = re.fullmatch(r"- Review on:\s*(.*?)\s*", line)
+            if match:
+                dates.append((number, match[1]))
+
+    result = {"path": display_path, "title": fields.get("title") or path.stem,
+              "line": plans[0]["line"] if plans else 1}
+    if len(plans) > 1 or len(dates) > 1:
+        return {**result, "status": "ambiguous"}
+    if not dates:
+        return {**result, "status": "missing"}
+    result["line"], value = dates[0]
+    if value == "None":
+        return None
+    due = parse_iso_date(value)
+    if due is None or due.isoformat() != value:
+        return {**result, "status": "invalid"}
+    days = (due - as_of).days
+    if days > REVIEW_WINDOW_DAYS:
+        return None
+    status = "overdue" if days < 0 else "due today" if days == 0 else "upcoming"
+    return {**result, "status": status, "review_on": value, "days_until": days}
+
+
 def build_report(
     root: Path,
     *,
@@ -170,9 +207,16 @@ def build_report(
 ) -> dict[str, object]:
     files = markdown_files(root)
     entries: list[Entry] = []
+    reviews = []
+    knowledge = root / "knowledge"
     for path in files:
         display_path = path.relative_to(root).as_posix() if root.is_dir() else path.name
         entries.extend(parse_entries(path, display_path))
+        if path.is_relative_to(knowledge):
+            review = decision_review(path, display_path, as_of)
+            if review:
+                reviews.append(review)
+    reviews.sort(key=lambda item: (item.get("review_on", "9999-12-31"), item["path"]))
 
     states = sorted(
         (entry for entry in entries if entry.kind == "state"),
@@ -268,7 +312,9 @@ def build_report(
             "stale_state_entries": len(stale_state),
             "invalid_confirmation_dates": len(invalid_confirmation_dates),
             "subjects_scanned": len(subjects),
+            "decision_reviews": len(reviews),
         },
+        "decision_reviews": reviews,
         "duplicate_state_keys": duplicate_state_keys,
         "stale_state_entries": stale_state,
         "invalid_confirmation_dates": invalid_confirmation_dates,
@@ -290,6 +336,12 @@ def render_text(report: dict[str, object]) -> str:
         f"Stale state entries: {summary['stale_state_entries']}",
         f"Invalid confirmation dates: {summary['invalid_confirmation_dates']}",
     ]
+    lines.append(f"Decision reviews and schedule issues: {summary['decision_reviews']}")
+    for review in report["decision_reviews"]:
+        detail = review["status"]
+        if "review_on" in review:
+            detail += f" {review['review_on']} ({review['days_until']:+d} days from audit)"
+        lines.append(f"{review['path']}:{review['line']} {review['title']} - {detail}")
     for warning in report["coverage_warnings"]:
         lines.append(f"Coverage warning: {warning}")
     return "\n".join(lines)

@@ -1,15 +1,25 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { buildGraph } from "../offline/snapshot.mjs";
 
 const data = JSON.parse(await readFile(new URL("../public/brain-data.json", import.meta.url), "utf8"));
 
 test("explorer data is structurally valid for a clean scaffold", () => {
   assert.equal(data.schemaVersion, 5);
   assert.equal("skills" in data, false);
-  assert.match(data.source, /no dashboard flag required/);
+  assert.ok(data.graph.nodes.every(node => node.kind === "collection" || node.path.startsWith("2.core/")));
   assert.equal(data.graph.nodes.some((node) => node.path === "2.core/memory/core.md"), false);
   assert.equal(data.graph.nodes.some((node) => node.kind !== "collection" && node.path.endsWith("/index.md")), false);
+});
+
+test("archiving removes a record from the graph until it is restored", () => {
+  const path = "2.core/knowledge/projects/pilot.md";
+  const archived = "2.core/archive/knowledge/projects/pilot.md";
+  const graphPaths = location => buildGraph([{ path: location, content: "# Pilot" }])
+    .nodes.filter(node => node.kind !== "collection").map(node => node.path);
+  assert.deepEqual(graphPaths(path), [path]);
+  assert.deepEqual(graphPaths(archived), []);
 });
 
 test("theme membership remains explicit and reciprocal", () => {

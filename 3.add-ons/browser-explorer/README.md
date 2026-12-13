@@ -68,6 +68,12 @@ build and preview. Serve only `out/`.
 
 ## Exploring notes
 
+The reader and search cover repository Markdown, including tracked archive
+and raw Markdown files. The graph draws from Core memory, knowledge, source
+notes and themes. Local graph builds can also include untracked records there.
+Frontmatter cannot hide a record. Keep generated files and offline copies
+private. Archived records leave the graph after a refresh but remain searchable.
+
 The graph shows Core records and explicit relationships. Filter by collection,
 select a node to see linked files, or drag nodes to rearrange them. Pulses trace
 direct connections while a node is selected, unless you prefer reduced motion. Tap the

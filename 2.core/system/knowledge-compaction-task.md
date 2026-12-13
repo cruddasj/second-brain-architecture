@@ -1,7 +1,7 @@
 ---
 title: Knowledge compaction task
 type: system
-updated: 2026-09-05
+updated: 2026-12-13
 ---
 
 # Knowledge compaction task
@@ -102,7 +102,7 @@ When a candidate is eligible and write authority has been confirmed:
 4. Run `python 2.core/scripts/check_second_brain.py` and inspect the complete diff.
 5. Confirm by semantic comparison that the diff loses no distinct fact, qualifier or lineage reference.
 6. Persist the focused change using the write route defined by the source-control policy.
-7. Report the transaction UUID, proposal or canonical status, commit receipt, exact files changed and a short before-and-after summary.
+7. Follow the [save confirmation guidance](operating-rules.md#save-confirmation) and briefly summarise what was compacted in each affected file.
 
 If validation, semantic comparison or required persistence fails, stop and report the failure without claiming completion.
 

@@ -3,7 +3,6 @@ title: Decision title
 type: decision
 record_id: <generate-a-UUIDv4>
 aliases: []
-dashboard: false
 updated: YYYY-MM-DD
 ---
 
@@ -66,6 +65,8 @@ Record only the minimum context explicitly authorised for saving.
 - Decision source: User stated
 
 ## Review plan
+
+Keep the next agreed date here. After review, follow the [outcome procedure](../system/theme-and-decision-policy.md#outcome-review) to reschedule or close the plan. Remove this instruction when saving.
 
 - Review on: YYYY-MM-DD
 - Original aims:

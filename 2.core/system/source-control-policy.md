@@ -99,8 +99,8 @@ required Activity Log entry. A canonical ID is immutable and never reusable.
 
 Find the commit by UUID or, for logged changes, with
 `git log -- 2.core/system/activity-log.md`. A commit cannot contain its own
-SHA. Report the actual SHA in the receipt. A PR's SHA identifies a proposal.
-After merge, report the commit reachable from the remote default branch,
+SHA. A PR's SHA identifies a proposal.
+After merge, verify the commit reachable from the remote default branch,
 which can have a different SHA. The UUID stays the same.
 
 ### Transaction referential integrity
@@ -157,12 +157,61 @@ The UUID is the permanent identity. Human-readable labels and legacy aliases are
 3. Persist one focused commit via the [selected route](#default-write-route)
    with the transaction UUID as scope, e.g.
    `system(<transaction-uuid>): update routing policy`.
-4. Return the [receipt](operating-rules.md#save-confirmation-format).
-   Mark proposals as having no canonical commit yet.
+4. [Explain what persisted](operating-rules.md#save-confirmation).
 
 ## Corrections
 
 Correct current state with a new forward commit. Do not rewrite a shared commit merely because a saved fact changed. Preserve the former value as a dated event when it remains useful history. Use a revert only when the whole earlier transaction was wrong and the whole inverse is desired.
+
+## Archive and restore
+
+Archive a whole inactive record that still has historical value, such as a
+closed project. Age, an overdue review or a completed milestone alone never
+authorises a move. Keep live subjects in place and put settled facts in their
+event logs. For removal requests, first distinguish [forgetting](#forgetting-modes).
+
+Require explicit authority for the operation and exact record. Resolve ambiguity
+before editing. This procedure covers knowledge (including decisions) and
+source notes. Leave raw evidence, required files and system registers in place.
+
+### Archive
+
+1. Read the whole record and search for its path, ID, aliases, state keys and
+   incoming Markdown links and wikilinks. Check memory, indexes, themes and
+   dependencies. If live work still needs the record, propose retaining it
+   or moving the active material under separate authority. Never silently
+   discard a dependency or break a citation.
+2. Move the file from `2.core/<relative-path>` to
+   `2.core/archive/<relative-path>`. Stop on a collision. Preserve its identity,
+   dates, state, evidence, events and original transaction IDs. Repair relative
+   links and anchors. Keep former associations as historical context.
+3. Remove active index entries and reciprocal references from live records
+   and themes. Remove both sides of active associations, retaining the former
+   targets in an archive note. Update other references only where authorised.
+   Check for ambiguous bare wikilinks across the whole tree.
+4. Record the date, original path and reason when supplied in the archive
+   note. The file remains in the repository and can appear in full-text search,
+   history and offline copies. Exclude it from ordinary knowledge retrieval,
+   current claims, decision reminders and the active graph.
+
+### Restore
+
+1. Read the archived record and its history. Check the original destination,
+   record ID, keys, aliases and any live successor. Stop on a conflict or
+   missing route and ask how to reconcile it. Never overwrite a newer record.
+2. Move it back to the original path so existing transaction references still
+   match the Activity Log. Preserve original IDs and dates. Recheck current
+   claims, dependencies and review dates against newer evidence. Mark unresolved
+   claims explicitly and never advance confirmation dates simply for restoring.
+3. Restore the index entry, repair links and reinstate only still-valid,
+   authorised relationships and themes on both sides. Retain the archive and
+   restoration dates as history.
+
+For either move, follow the [save workflow](operating-rules.md#authorised-save-workflow)
+in one transaction. Log both paths and all changed files. Validate links,
+identity and transaction history. Check that normal retrieval excludes the
+archived record or finds the restored record once. Refresh any affected local
+derived indexes when available and report stale copies that remain.
 
 ## Forgetting modes
 
