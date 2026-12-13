@@ -121,6 +121,26 @@ test("graph styles preserve the cascade and provide independent renderer configu
   assert.equal(new Set(textures).size, 3);
   for (const texture of textures) assert.ok(texture.startsWith("data:image/svg+xml;base64,"));
   assert.equal(style("node").color, "#ffffff");
+  const lightStyles = graphStyles("#6037bc", true, "Arial, sans-serif");
+  const edgeOpacity = rules => rules.filter(rule => rule.selector.startsWith("edge")).map(rule => rule.style.opacity);
+  assert.deepEqual(edgeOpacity(styles), [0.52, 0.64, 0.14, 0.9]);
+  assert.deepEqual(edgeOpacity(lightStyles), [0.36, 0.44, 0.1, 0.55]);
+  const lightNode = lightStyles[0].style;
+  for (const rule of lightStyles) {
+    const image = rule.style["background-image"];
+    if (!image) continue;
+    const svg = atob(image.split(",")[1]);
+    assert.match(svg, /<feOffset dy="9"/);
+    assert.match(svg, /operator="out"/);
+    assert.match(svg, rule.selector === "node.theme" ? /<path/ : /<circle/);
+    assert.doesNotMatch(atob(style(rule.selector)["background-image"].split(",")[1]), /feOffset/);
+  }
+  assert.equal(lightStyles.find(rule => rule.selector === ".selected, .keyboard-focus").style["underlay-color"], "#ffffff");
+  assert.equal(lightNode["font-family"], "Arial, sans-serif");
+  assert.equal(lightNode["border-color"], "#404040");
+  assert.equal(lightNode["border-opacity"], 0.75);
+  assert.equal(lightNode.color, "#202336");
+  assert.equal(lightNode["background-color"], "#586984");
   const diamond = atob(style("node.theme")["background-image"].split(",")[1]);
   assert.match(diamond, /<feGaussianBlur/);
   assert.doesNotMatch(diamond, /<circle/);

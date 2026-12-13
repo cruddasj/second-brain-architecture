@@ -3,7 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { setup, tokenSetupURL } from "repository-adapter";
 import ApplicationShell from "../application-shell";
 import { localMode, useBrain } from "../brain-provider";
-import { choosePalette, palettes, savedPalette } from "../palette";
+import { chooseAppearance, fonts, palettes, savedAppearance } from "../palette";
 import InstallApp from "../install-app";
 
 export default function SettingsPage() {
@@ -45,13 +45,34 @@ export default function SettingsPage() {
   return <ApplicationShell><section className="reader-workspace connection-page" aria-labelledby="connection-title">
     <header className="reader-header">
       <h2 id="connection-title">Settings</h2>
-      <label className="palette-setting">
-        Colour palette
-        <select ref={select => { if (select) select.value = savedPalette(); }}
-          onChange={event => choosePalette(event.target.value)}>
-          {palettes.map(name => <option key={name}>{name}</option>)}
-        </select>
-      </label>
+      <div className="palette-setting">
+        <fieldset>
+          <legend>Background</legend>
+          <div className="background-options">
+            {["Light", "Dark"].map(mode => <label key={mode}>
+              <input type="radio" name="background" value={mode}
+                ref={input => { if (input) input.checked = savedAppearance("background") === mode; }}
+                onChange={() => chooseAppearance("background", mode)} />
+              <span><i aria-hidden="true" className={mode === "Light" ? "fa-solid fa-sun" : "fa-solid fa-moon"} />{mode}</span>
+            </label>)}
+          </div>
+        </fieldset>
+        <label className="palette-picker">
+          Colour palette
+          <select ref={select => { if (select) select.value = savedAppearance("palette"); }}
+            onChange={event => chooseAppearance("palette", event.target.value)}>
+            {palettes.map(name => <option key={name}>{name}</option>)}
+          </select>
+        </label>
+        <label className="font-picker">
+          Font
+          <span aria-hidden="true">Aa</span>
+          <select aria-label="Font" ref={select => { if (select) select.value = savedAppearance("font"); }}
+            onChange={event => chooseAppearance("font", event.target.value)}>
+            {fonts.map(name => <option key={name}>{name}</option>)}
+          </select>
+        </label>
+      </div>
     </header>
     <div className="connection-content">
       <h3 className="eyebrow">Repository connection</h3>

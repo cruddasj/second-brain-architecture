@@ -26,7 +26,7 @@ test("responsive navigation becomes a safe-area-aware persistent application bar
   assert.match(css, /\.navigation-icon \{[^}]*place-items: center; width: 20px/);
   assert.match(css, /grid-template-rows: minmax\(0, 1fr\) auto/);
   assert.match(css, /@media \(max-width: 519px\)[\s\S]*?clip-path: inset\(50%\)/);
-  assert.match(css, /\.application-menu a\[aria-current="page"\] \{ box-shadow: inset 0 -3px var\(--primary\); \}/);
+  assert.match(css, /\.application-menu a\[aria-current="page"\] \{[^}]*background-position: center bottom;[^}]*background-size: calc\(100% - 16px\) 3px;/);
   assert.match(layout, /viewportFit: "cover"/);
 });
 
