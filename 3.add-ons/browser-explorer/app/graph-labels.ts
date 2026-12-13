@@ -77,7 +77,6 @@ export function placeLabels(cy: Core) {
         "font-size": size,
         "text-margin-x": chosen.x + w - x,
         "text-margin-y": chosen.y + 2 - y - radius,
-        "text-background-opacity": best || selected(node) ? 0.82 : 0,
       });
     });
   });

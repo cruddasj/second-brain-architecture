@@ -544,6 +544,8 @@ test("graph lighting follows selection, filters and reduced motion without movin
     return node.numericStyle("font-size") * cy.zoom() >= 10 &&
       (label.y2 < y - clearance || label.x2 < x - clearance || label.x1 > x + clearance);
   })).toBe(true);
+  assert.ok(await graph.evaluate(el =>
+    el._cyreg.cy.nodes().every(node => node.numericStyle("text-background-opacity") === 0)));
   await alpha.press("Escape");
   await expect(light).toHaveCount(0);
 });
