@@ -187,7 +187,7 @@ test("collection filter precedes search and controls use Font Awesome icons", as
   assert.match(graph, /className="graph-controls">\s*<select[\s\S]*?<label>/);
   assert.match(page, /className="navigation-chevron"/);
   assert.match(graph, /fa-solid fa-plus/);
-  assert.match(layout, /@fortawesome\/fontawesome-free\/css\/all.min.css/);
+  assert.match(layout, /@fortawesome\/fontawesome-free\/css\/fontawesome.min.css/);
 });
 test("collection filter preserves collection node title casing", async () => {
   const source = await readGraphSource();

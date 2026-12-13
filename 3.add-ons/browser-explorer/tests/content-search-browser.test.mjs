@@ -94,6 +94,36 @@ test("light background persists independently across palettes and routes", async
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
 });
 
+test("mobile and desktop render icons and Latin text even when font downloads are empty", async t => {
+  const { browser, origin } = await preview(t);
+  for (const width of [390, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 820 }, serviceWorkers: "block" });
+    const warnings = [];
+    page.on("console", msg => {
+      if (/Failed to decode downloaded font|OTS parsing error/i.test(msg.text())) warnings.push(msg.text());
+    });
+    await page.route(/\.woff2?$/, route => route.fulfill({ status: 200, body: "" }));
+    await page.goto(origin + "/settings/");
+    await expect(page.locator(".brain-shell")).toHaveCSS("overflow", "hidden");
+    const icon = page.locator(".application-menu i").first();
+    const faces = await icon.evaluate(async el => {
+      const style = getComputedStyle(el, "::before");
+      const loaded = await document.fonts.load(`${style.fontWeight} 16px ${style.fontFamily}`, style.content);
+      return loaded.map(face => face.status);
+    });
+    assert.ok(faces.includes("loaded"));
+    for (const font of ["Open Sans", "Roboto", "Lato", "DM Sans"]) {
+      await page.getByLabel("Font", { exact: true }).selectOption(font);
+      await page.evaluate(async () => {
+        const family = getComputedStyle(document.body).fontFamily;
+        await Promise.all([400, 700].map(weight => document.fonts.load(`${weight} 16px ${family}`, "Settings")));
+      });
+    }
+    assert.deepEqual(warnings, []);
+    await page.close();
+  }
+});
+
 test("font choices apply immediately and persist independently of colour", async t => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ viewport: { width: 320, height: 760 } });
