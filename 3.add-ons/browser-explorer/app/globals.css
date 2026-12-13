@@ -28,6 +28,7 @@
 :root[data-palette="Amber"] { --canvas: #1b110a; --primary: #ffca86; --primary-container: #a54a06; }
 :root[data-palette="Green"] { --canvas: #071915; --primary: #8de8bc; --primary-container: #08694f; }
 :root[data-palette="Rose"] { --canvas: #1b0c19; --primary: #ffb3d3; --primary-container: #a62e67; }
+:root[data-palette="Black"] { --canvas: #000000; --primary: #d1d3d6; --primary-container: #505257; --text: #fafafa; --muted: #b8babe; }
 
 * { box-sizing: border-box; }
 html, body { min-height: 100%; background: var(--canvas); }
