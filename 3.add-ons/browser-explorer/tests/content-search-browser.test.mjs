@@ -11,19 +11,19 @@ const databaseName = `second-brain-offline-v1:${storageScope}`;
 const file = (path, content) => ({ path, content, sha: createHash("sha256").update(content).digest("hex") });
 const snapshot = (files, commit = "one") => ({ version: 1, repositoryId: 1, repository: "example/notes", branch: "main", commit, checkedAt: "2026-01-01T00:00:00Z", downloadedAt: "2026-01-01T00:00:00Z", files });
 
-async function seed(page, value) {
-  await page.evaluate(({ databaseName, value }) => new Promise((resolve, reject) => {
+async function seed(page, value, token) {
+  await page.evaluate(({ databaseName, value, token }) => new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName, 1);
     request.onupgradeneeded = () => request.result.createObjectStore("state");
     request.onsuccess = () => {
       const db = request.result;
       const tx = db.transaction("state", "readwrite");
-      tx.objectStore("state").put({ snapshot: value, connection: { repository: value.repository } }, "current");
+      tx.objectStore("state").put({ snapshot: value, connection: { repository: value.repository, token } }, "current");
       tx.oncomplete = () => { db.close(); resolve(); };
       tx.onabort = () => { db.close(); reject(tx.error); };
     };
     request.onerror = () => reject(request.error);
-  }), { databaseName, value });
+  }), { databaseName, value, token });
 }
 
 async function waitForCache(page, count) {
@@ -81,7 +81,7 @@ test("dark palettes persist across views and the saved repository has a status d
     colours.add(await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor));
   }
   assert.equal(colours.size, 5);
-  await seed(page, snapshot([file("README.md", "# Example")]));
+  await seed(page, snapshot([file("README.md", "# Example")]), "synthetic");
   await page.reload();
   await expect(picker).toHaveValue("Green");
   const status = page.locator(".connected-repository");
@@ -96,6 +96,10 @@ test("dark palettes persist across views and the saved repository has a status d
     assert.equal(select.width, card.width - 2 * padding);
     assert.equal(disconnect.x, card.x);
     assert.equal(disconnect.width, card.width);
+    const reminder = await page.getByLabel("Expiry reminder (optional)").boundingBox();
+    const change = await page.getByRole("button", { name: "Change token" }).boundingBox();
+    assert.equal(reminder.x, change.x);
+    assert.equal(reminder.width, change.width);
   }
   assert.equal(await status.evaluate(el => getComputedStyle(el, "::before").backgroundColor), "rgb(112, 223, 184)");
   await page.goto(origin + "/");

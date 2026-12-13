@@ -1,7 +1,7 @@
 "use client";
 import { appPath } from "../../offline/paths.mjs";
 
-import { type ReactNode, useEffect, useMemo, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createWikilinkIndex } from "../../offline/markdown-links.mjs";
 import ApplicationShell from "../application-shell";
 import { useBrain } from "../brain-provider";
@@ -20,6 +20,15 @@ function subscribeRecordPath(listener: () => void) {
 const serverRecordPath = () => "";
 
 export default function RecordPage() {
+  const reader = useRef<HTMLElement>(null);
+  const [showTop, setShowTop] = useState(false);
+
+  function backToTop() {
+    reader.current?.scrollTo({ top: 0 });
+    reader.current?.focus({ preventScroll: true });
+    if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+  }
+
   const { snapshot, loading } = useBrain();
   const resolveWiki = useMemo(() => createWikilinkIndex(snapshot?.files || []), [snapshot]);
   const relativePath = useSyncExternalStore(subscribeRecordPath, recordPath, serverRecordPath);
@@ -37,7 +46,11 @@ export default function RecordPage() {
       {content}
     </article>
   </div>;
-  return <ApplicationShell><main className="record-shell">
+  return <ApplicationShell><main className="record-shell" ref={reader} tabIndex={-1}
+    onScroll={({ currentTarget }) => setShowTop(currentTarget.scrollTop > currentTarget.clientHeight / 2)}>
     {loading ? renderRecord(<p role="status">Loading saved content…</p>) : markdown === undefined ? renderRecord(<><h2>File unavailable</h2><p>This file is not in the current snapshot. It may have been deleted or renamed.</p><a href={appPath("/markdown/")}>Browse Markdown files</a></>) : <RecordSearch key={relativePath} markdown={markdown} resolveLink={href => readerLink(relativePath, href, resolveWiki)}>{renderRecord}</RecordSearch>}
+    {showTop && markdown !== undefined && <button className="record-back-top" type="button" onClick={backToTop}>
+      <i className="fa-solid fa-arrow-up" aria-hidden="true" />Back to top
+    </button>}
   </main></ApplicationShell>;
 }
