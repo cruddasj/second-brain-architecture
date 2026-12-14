@@ -569,6 +569,34 @@ test("graph lighting follows selection, filters and reduced motion without movin
   })).toBe(true);
   assert.ok(await graph.evaluate(el =>
     el._cyreg.cy.nodes().every(node => node.numericStyle("text-background-opacity") === 0)));
+
+  // Fine zoom steps can share one edge style, but the final ring gap stays exact.
+  const gap = () => graph.evaluate(el => {
+    const cy = el._cyreg.cy;
+    const node = cy.nodes(".selected").first();
+    const edge = node.connectedEdges().first();
+    const side = edge.source().id() === node.id() ? "source" : "target";
+    return (edge.numericStyle(side + "-distance-from-node") +
+      (node.outerWidth() - node.width()) / 2) * cy.zoom();
+  });
+  await expect.poll(gap).toBeCloseTo(5);
+  assert.equal(await graph.evaluate(async el => {
+    const cy = el._cyreg.cy;
+    const edge = cy.nodes(".selected").first().connectedEdges().first();
+    let writes = 0;
+    const count = () => writes++;
+    edge.on("style", count);
+    for (let i = 1; i <= 10; i++) cy.zoom(0.25 + i * 0.001);
+    await Promise.resolve();
+    edge.off("style", count);
+    return writes;
+  }), 0);
+  await expect.poll(gap).toBeCloseTo(5);
+  await graph.evaluate(el => { el._cyreg.cy.zoom(0.27); });
   await alpha.press("Escape");
   await expect(light).toHaveCount(0);
+  await page.waitForTimeout(120);
+  assert.ok(await graph.evaluate(el => el._cyreg.cy.edges().every(edge =>
+    edge.numericStyle("source-distance-from-node") === 0 &&
+    edge.numericStyle("target-distance-from-node") === 0)));
 });

@@ -123,37 +123,64 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
   const neighbours = source.neighborhood("node").not(source).nodes();
   const isDiamond = source.hasClass("theme");
   const edges = source.connectedEdges().filter(edge => !edge.isLoop()).edges();
-  const endpoints = edges.map(edge => {
-    const outgoing = edge.source().id() === id;
+  const outgoing = edges.filter(edge => edge.source().id() === id);
+  const incoming = edges.not(outgoing);
+  const endpoints = isDiamond ? edges.map(edge => {
+    const fromSource = edge.source().id() === id;
     return {
       edge,
-      other: outgoing ? edge.target() : edge.source(),
-      property: outgoing ? "source-distance-from-node" : "target-distance-from-node",
+      other: fromSource ? edge.target() : edge.source(),
+      property: fromSource ? "source-distance-from-node" : "target-distance-from-node",
     };
-  });
+  }) : [];
 
   // The ring gap is in screen pixels. Cytoscape measures from the node's
   // outer edge in graph units, including half the border width.
+  let alignedZoom = cy.zoom();
+  let settleTimer = 0;
   function alignEdges() {
+    alignedZoom = cy.zoom();
+    window.clearTimeout(settleTimer);
     const gap = ringGap / cy.zoom() - (source.outerWidth() - source.width()) / 2;
-    const origin = source.position();
     cy.batch(() => {
+      if (!isDiamond) {
+        outgoing.style("source-distance-from-node", gap);
+        incoming.style("target-distance-from-node", gap);
+        return;
+      }
+      const origin = source.position();
       for (const { edge, other, property } of endpoints) {
-        if (!isDiamond) {
-          edge.style(property, gap);
-          continue;
-        }
         const dx = other.position("x") - origin.x;
         const dy = other.position("y") - origin.y;
-        const scale = boundaryScale(dx, dy, isDiamond);
+        const scale = boundaryScale(dx, dy, true);
         edge.style(property, scale ? gap * Math.hypot(dx, dy) / scale : 0);
       }
     });
   }
+  // A rotation moves many neighbours together. Align once after the batch.
+  let pending = false;
+  function scheduleAlignment() {
+    if (pending) return;
+    pending = true;
+    queueMicrotask(() => {
+      if (pending && !cy.destroyed()) alignEdges();
+      pending = false;
+    });
+  }
+  // A small zoom changes the five-pixel gap by a fraction of a pixel.
+  // Keep it within half the ring stroke, then restore exact spacing at rest.
+  function zoomEdges() {
+    window.clearTimeout(settleTimer);
+    if (Math.abs(cy.zoom() / alignedZoom - 1) * ringGap >= 0.5) {
+      scheduleAlignment();
+    } else if (cy.zoom() !== alignedZoom) {
+      settleTimer = window.setTimeout(alignEdges, 80);
+    }
+  }
   const movingNodes = neighbours.union(source);
   alignEdges();
-  cy.on("zoom", alignEdges);
-  if (isDiamond) movingNodes.on("position", alignEdges);
+  cy.on("zoom", zoomEdges);
+  if (isDiamond) movingNodes.on("position", scheduleAlignment);
 
   const start = performance.now();
   let frame = 0;
@@ -210,13 +237,17 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       if (progress < 1) ring(origin, radius + ringGap + 1 + progress * 36, (light ? 0.48 : 0.45) * (1 - progress) ** 2);
     }
 
+    const right = cy.width(), bottom = cy.height();
     const travel = progress / 0.76;
     neighbours.forEach((node) => {
       if (!node.visible() || node.hasClass("focus-hidden")) return;
       const end = node.renderedPosition();
       const size = node.renderedWidth() / 2;
-      if (node.hasClass("theme")) diamond(end, size, false);
-      else glow(end, size + 20, 0.32);
+      const margin = size + 32;
+      if (end.x >= -margin && end.x <= right + margin && end.y >= -margin && end.y <= bottom + margin) {
+        if (node.hasClass("theme")) diamond(end, size, false);
+        else glow(end, size + 20, 0.32);
+      }
       if (travel >= 1) return;
 
       const vx = end.x - origin.x;
@@ -229,14 +260,18 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
       const x = end.x - dx * (1 - travel);
       const y = end.y - dy * (1 - travel);
       const tail = Math.min(0.2, travel);
-      const trail = ctx.createLinearGradient(x - dx * tail, y - dy * tail, x, y);
+      // A pulse can cross the viewport even when both nodes are off screen.
+      const tx = x - dx * tail, ty = y - dy * tail;
+      if (Math.max(tx, x) < -9 || Math.min(tx, x) > right + 9 ||
+          Math.max(ty, y) < -9 || Math.min(ty, y) > bottom + 9) return;
+      const trail = ctx.createLinearGradient(tx, ty, x, y);
       trail.addColorStop(0, pulseFade);
       trail.addColorStop(1, pulseColour);
       ctx.globalAlpha = light ? 1 : 0.55;
       ctx.strokeStyle = trail;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(x - dx * tail, y - dy * tail);
+      ctx.moveTo(tx, ty);
       ctx.lineTo(x, y);
       ctx.stroke();
       glow({ x, y }, 9, light ? 0.35 : 0.5, pulseColour, pulseFade);
@@ -271,11 +306,14 @@ export function lightConnections(cy: Core, canvas: HTMLCanvasElement, id: string
   return () => {
     cancelAnimationFrame(frame);
     cy.off("render", redraw);
-    cy.off("zoom", alignEdges);
-    if (isDiamond) movingNodes.off("position", undefined, alignEdges);
+    pending = false;
+    window.clearTimeout(settleTimer);
+    cy.off("zoom", zoomEdges);
+    if (isDiamond) movingNodes.off("position", undefined, scheduleAlignment);
     if (!cy.destroyed()) {
       cy.batch(() => {
-        for (const { edge, property } of endpoints) edge.removeStyle(property);
+        outgoing.removeStyle("source-distance-from-node");
+        incoming.removeStyle("target-distance-from-node");
       });
     }
     canvas.removeEventListener("contextrestored", redraw);
