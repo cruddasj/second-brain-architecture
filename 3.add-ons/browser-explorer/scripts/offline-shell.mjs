@@ -70,7 +70,9 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE) || event.request.headers?.has("authorization")) return;
   // The static router probes the destination before requesting its route data.
-  const probe = event.request.method === "HEAD" && !url.search;
+  // The file parameter selects a local record. It never changes the exported shell.
+  const record = url.pathname.startsWith(BASE + "record/") && url.searchParams.has("file");
+  const probe = event.request.method === "HEAD" && (!url.search || (record && url.searchParams.size === 1));
   if (!probe && event.request.method !== "GET") return;
   if (probe || event.request.mode === "navigate") {
     const route = url.pathname.replace(/\\/$/, "");
@@ -84,7 +86,7 @@ self.addEventListener("fetch", event => {
     return;
   }
   // Next adds a routing token to static route data. Only reuse exported files.
-  const routeData = url.pathname.endsWith(".txt") && url.searchParams.size === 1 && url.searchParams.has("_rsc");
+  const routeData = url.pathname.endsWith(".txt") && url.searchParams.size === (record ? 2 : 1) && url.searchParams.has("_rsc");
   if (ASSETS.includes(url.pathname) && (!url.search || routeData)) {
     event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(url.pathname)) || fetch(event.request)));
   }
