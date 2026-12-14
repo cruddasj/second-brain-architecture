@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { basePath } from "../offline/paths.mjs";
 import { recordHref } from "../offline/links.mjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { headingDefinition, uniqueHeadingId } from "./markdown-parser";
@@ -234,9 +236,9 @@ export default function KnowledgeGraph({
         <div className="detail-sections">
           <span>Sections</span>
           {selectedSections.map(({ heading, id }) => (
-            <a key={id} href={recordHref(selected.path, id)}>
+            <Link key={id} href={recordHref(selected.path, id).slice(basePath.length)} prefetch={false} scroll={false}>
               {heading}
-            </a>
+            </Link>
           ))}
         </div>
       )}

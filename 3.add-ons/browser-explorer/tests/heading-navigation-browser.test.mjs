@@ -32,7 +32,7 @@ test("contents navigation selects short final sections and resumes tracking read
   }
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await browser.newPage({ hasTouch: true });
   await page.goto(origin + "/settings/");
   const short = "# Guide\n\n## Purpose\n\nShort introduction.\n\n## Key questions\n\nA question.\n\n## Review prompts\n\n" + "- Review this decision.\n".repeat(5) + "\n## Records\n\nNo records saved.";
   const long = "# Long guide\n\n## First\n\n" + "A paragraph of ordinary text.\n\n".repeat(40) + "## Middle\n\n" + "Another paragraph.\n\n".repeat(40) + "## Last\n\nThe end.";
@@ -77,5 +77,19 @@ test("contents navigation selects short final sections and resumes tracking read
     });
     await expect(active).toHaveText("Middle");
     assert.equal(await active.count(), 1);
+  }
+
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await seed(page, [{ path: "2.core/knowledge/long guide.md", sha: "guide", content: long }]);
+  for (const offline of [false, true]) {
+    await page.context().setOffline(offline);
+    await page.goto(origin + "/");
+    await page.getByRole("button", { name: /^Long guide\./ }).press("Enter", { timeout: 5000 });
+    await page.getByRole("button", { name: "Node information", exact: true }).tap();
+    await page.evaluate(() => { window.graphDocument = document; });
+    await page.getByRole("dialog").getByRole("link", { name: "Middle", exact: true }).tap({ timeout: 5000 });
+    await expect(page.locator(".markdown-content #middle")).toBeInViewport();
+    assert.equal(new URL(page.url()).hash, "#middle");
+    assert.ok(await page.evaluate(() => window.graphDocument === document), "Section links keep the running app open");
   }
 });
