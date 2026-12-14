@@ -546,7 +546,8 @@ body:has(.brain-shell) { overflow: hidden; }
 }
 
 @media (max-width: 680px) {
-  .record-shell { width: 100%; padding: 0; }
+  .workspace-pane:has(> .record-shell) { padding-right: 0; }
+  .record-shell { width: 100%; padding: 0 10px 0 0; }
   .markdown-content :is(.state-metadata-wrap, .event-metadata-wrap) th { width: max(35%, 10em); }
   .markdown-table-wrap:has(th:nth-child(3)) :is(th, td) { min-width: 9rem; }
   .reader-workspace { padding: 28px 20px; }
