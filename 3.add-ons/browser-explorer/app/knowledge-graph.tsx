@@ -32,6 +32,17 @@ export default function KnowledgeGraph({
   loading?: boolean;
   contentSearch?: ContentSearch;
 }) {
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!toolsRef.current?.parentElement?.contains(event.target as Node)) setToolsOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [toolsOpen]);
+
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -147,7 +158,10 @@ export default function KnowledgeGraph({
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 680px)");
     const closeOnDesktop = () => {
-      if (!mobile.matches) mobileDialogRef.current?.close();
+      if (!mobile.matches) {
+        setToolsOpen(false);
+        mobileDialogRef.current?.close();
+      }
     };
     mobile.addEventListener("change", closeOnDesktop);
     return () => mobile.removeEventListener("change", closeOnDesktop);
@@ -286,6 +300,7 @@ export default function KnowledgeGraph({
             </select>
             <label>
               <span className="sr-only">Search all records</span>
+              <i className="graph-search-icon fa-solid fa-magnifying-glass" aria-hidden="true" />
               <input
                 enterKeyHint="search"
                 value={query}
@@ -305,66 +320,53 @@ export default function KnowledgeGraph({
               )}
             </label>
           </div>
-          <div className="graph-actions">
-            <button onClick={() => zoomBy(0.15)} aria-label="Zoom in">
+          <div
+            className="graph-actions"
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setToolsOpen(false);
+            }}
+            onKeyDown={event => {
+              if (toolsOpen && event.key === "Escape") {
+                setToolsOpen(false);
+                toolsRef.current?.focus();
+              }
+            }}
+          >
+            <button onClick={() => { setToolsOpen(false); zoomBy(0.15); }} aria-label="Zoom in">
               <i className="fa-solid fa-plus" aria-hidden="true" />
             </button>
-            <button onClick={() => zoomBy(-0.15)} aria-label="Zoom out">
+            <button onClick={() => { setToolsOpen(false); zoomBy(-0.15); }} aria-label="Zoom out">
               <i className="fa-solid fa-minus" aria-hidden="true" />
             </button>
-            <button onClick={fitGraph} aria-label="Fit graph" title="Fit graph">
-              <i className="fa-solid fa-compress" aria-hidden="true" />
-            </button>
             <button
-              onClick={arrangeGraph}
-              aria-label="Arrange graph"
-              title="Arrange graph"
+              ref={toolsRef}
+              className="graph-more"
+              aria-label="More graph tools"
+              aria-expanded={toolsOpen}
+              aria-controls="graph-layout-tools"
+              onClick={() => setToolsOpen(open => !open)}
             >
-              <i
-                className="fa-solid fa-wand-magic-sparkles"
-                aria-hidden="true"
-              />
+              <i className="fa-solid fa-ellipsis" aria-hidden="true" />
             </button>
-            {selected && (
-              <>
-                <button
-                  className="mobile-node-action"
-                  type="button"
-                  onClick={() => setAutomaticMobileDetails((value) => !value)}
-                  aria-pressed={automaticMobileDetails}
-                  aria-label="Node information"
-                  title={
-                    automaticMobileDetails
-                      ? "Turn off automatic node information"
-                      : "Turn on automatic node information"
-                  }
-                  aria-haspopup="dialog"
-                  aria-controls="mobile-node-information"
-                >
-                  <i
-                    key={selectionVersion}
-                    className="fa-solid fa-circle-info"
-                    aria-hidden="true"
-                  />
-                </button>
-                <button
-                  className="mobile-node-action"
-                  type="button"
-                  onClick={() => setLocalOnly((value) => !value)}
-                  aria-label={
-                    localOnly ? "Show full graph" : "Focus on neighbours"
-                  }
-                  title={localOnly ? "Show full graph" : "Focus on neighbours"}
-                  aria-pressed={localOnly}
-                >
-                  <i
-                    key={selectionVersion}
-                    className="fa-solid fa-share-nodes"
-                    aria-hidden="true"
-                  />
-                </button>
-              </>
-            )}
+            <div
+              id="graph-layout-tools"
+              className="graph-layout-tools"
+              onClick={() => {
+                if (toolsOpen) {
+                  setToolsOpen(false);
+                  toolsRef.current?.focus();
+                }
+              }}
+            >
+              <button onClick={fitGraph} aria-label="Fit graph" title="Fit graph">
+                <i className="fa-solid fa-compress" aria-hidden="true" />
+                <span>Fit graph</span>
+              </button>
+              <button onClick={arrangeGraph} aria-label="Arrange graph" title="Arrange graph">
+                <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
+                <span>Arrange graph</span>
+              </button>
+            </div>
           </div>
           <div className="graph-stars" aria-hidden="true" />
           <div className="graph-stars" aria-hidden="true" />
@@ -431,38 +433,59 @@ export default function KnowledgeGraph({
               <span>Try a different search or collection.</span>
             </div>
           )}
-          <details className="graph-legend" ref={initializeLegend}>
-            <summary>
-              Legend
-              {selected && visibleIds.has(selected.id) && (
-                <span aria-hidden="true">{selected.title}</span>
-              )}
-            </summary>
-            <div className="graph-legend-content">
-              <span>
-                <i className="legend-record" />
-                Record · fill shows linked theme
-              </span>
-              <span>
-                <i className="legend-theme" />
-                Theme
-              </span>
-              <span>
-                <i className="legend-collection" />
-                Collection
-              </span>
-              <span>
-                <i className="legend-reference" />
-                Explicit Markdown link
-              </span>
-              {graph.themes.map((item) => (
-                <span key={item.id}>
-                  <i style={{ background: themeColours.get(item.id) }} />
-                  {item.title}
+          <div className="graph-legend">
+            <details ref={initializeLegend}>
+              <summary>Legend</summary>
+              <div className="graph-legend-content">
+                <span>
+                  <i className="legend-record" />
+                  Record · fill shows linked theme
                 </span>
-              ))}
-            </div>
-          </details>
+                <span>
+                  <i className="legend-theme" />
+                  Theme
+                </span>
+                <span>
+                  <i className="legend-collection" />
+                  Collection
+                </span>
+                <span>
+                  <i className="legend-reference" />
+                  Explicit Markdown link
+                </span>
+                {graph.themes.map((item) => (
+                  <span key={item.id}>
+                    <i style={{ background: themeColours.get(item.id) }} />
+                    {item.title}
+                  </span>
+                ))}
+              </div>
+            </details>
+            {selected && (
+              <div className="mobile-selection">
+                <button
+                  type="button"
+                  onClick={() => setAutomaticMobileDetails(value => !value)}
+                  aria-pressed={automaticMobileDetails}
+                  aria-label="Node information"
+                  title={automaticMobileDetails ? "Turn off automatic node information" : "Turn on automatic node information"}
+                  aria-haspopup="dialog"
+                  aria-controls="mobile-node-information"
+                >
+                  <i key={selectionVersion} className="fa-solid fa-circle-info" aria-hidden="true" />
+                  {visibleIds.has(selected.id) && <span>{selected.title}</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLocalOnly(value => !value)}
+                  aria-label={localOnly ? "Show full graph" : "Focus on neighbours"}
+                  aria-pressed={localOnly}
+                >
+                  <i key={selectionVersion} className="fa-solid fa-share-nodes" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         <aside
           id="graph-node-details"

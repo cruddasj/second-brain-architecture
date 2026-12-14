@@ -131,9 +131,13 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
       const bar = document.querySelector(".record-search-bar").getBoundingClientRect();
       const shell = document.querySelector(".record-shell").getBoundingClientRect();
       const code = document.querySelector("pre").getBoundingClientRect();
-      return { match: { top: range.top, bottom: range.bottom, left: range.left, right: range.right }, bar: { top: bar.top, bottom: bar.bottom }, shell: { top: shell.top, bottom: shell.bottom }, code: { left: code.left, right: code.right }, scrollTop: document.querySelector(".record-shell").scrollTop, overflow: document.documentElement.scrollWidth > innerWidth };
+      return { match: { top: range.top, bottom: range.bottom, left: range.left, right: range.right }, bar: { top: bar.top, bottom: bar.bottom, right: bar.right }, shell: { top: shell.top, bottom: shell.bottom, right: shell.right }, code: { left: code.left, right: code.right }, scrollTop: document.querySelector(".record-shell").scrollTop, overflow: document.documentElement.scrollWidth > innerWidth };
     });
     assert.ok(bounds.scrollTop > 0);
+    if (width === 390) {
+      assert.equal(bounds.shell.right, width, "Mobile reader scrolls at the screen edge");
+      assert.ok(bounds.bar.right <= width - 10, "Search stays inset from the scrollbar");
+    }
     assert.ok(bounds.bar.top >= bounds.shell.top - 1 && bounds.bar.bottom < bounds.shell.bottom);
     assert.ok(bounds.match.top > bounds.bar.bottom && bounds.match.bottom < bounds.shell.bottom, `${width}: match is visible below sticky controls`);
     assert.ok(bounds.match.left >= bounds.code.left && bounds.match.right <= bounds.code.right, `${width}: long code line scrolls horizontally`);

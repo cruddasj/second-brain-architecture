@@ -561,7 +561,7 @@ test("graph lighting follows selection, filters and reduced motion without movin
 
   await alpha.press("Enter");
   await expect(light).toHaveCSS("pointer-events", "none");
-  await expect(page.locator(".graph-legend summary span")).toHaveText("Alpha");
+  await expect(page.locator(".mobile-selection span")).toHaveText("Alpha");
   assert.deepEqual(await graph.evaluate(el => {
     const cy = el._cyreg.cy;
     return [cy.nodes(".dimmed").map(n => n.data("title")), cy.edges(".connected").style("line-color")];
@@ -636,4 +636,69 @@ test("graph lighting follows selection, filters and reduced motion without movin
   assert.ok(await graph.evaluate(el => el._cyreg.cy.edges().every(edge =>
     edge.numericStyle("source-distance-from-node") === 0 &&
     edge.numericStyle("target-distance-from-node") === 0)));
+});
+
+test("mobile graph keeps zoom visible and groups layout and selection actions", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
+  await page.goto(origin + "/settings/");
+  await seed(page, snapshot([file("2.core/knowledge/one.md", "# Alpha")]));
+  // Start from saved positions so the initial arrangement cannot change zoom during taps.
+  await page.evaluate(scope => localStorage.setItem(`second-brain-graph-positions-v1:${scope}`, JSON.stringify({
+    "collection:knowledge": { x: 350, y: 300 },
+    "2.core/knowledge/one": { x: 100, y: 100 },
+  })), storageScope);
+  await page.goto(origin + "/");
+  const button = name => page.getByRole("button", { name, exact: true });
+  const more = button("More graph tools");
+  const fit = button("Fit graph");
+  const arrange = button("Arrange graph");
+  const graph = page.locator(".cytoscape-graph");
+  await expect(page.getByRole("button", { name: /^Alpha\./ })).toBeAttached();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(fit).toBeHidden();
+  await expect(arrange).toBeHidden();
+  await more.tap();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  const menu = await page.locator(".graph-layout-tools").boundingBox();
+  assert.ok(menu.x >= 0 && menu.x + menu.width <= (await more.boundingBox()).x);
+  for (const action of [fit, arrange]) {
+    await expect(action).toBeVisible();
+    assert.ok(await action.evaluate(el => el.scrollWidth <= el.clientWidth));
+  }
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await expect(fit).toBeHidden();
+  await more.tap();
+  await button("Zoom in").tap();
+  await expect(arrange).toBeHidden();
+  const zoom = () => graph.evaluate(el => el._cyreg.cy.zoom());
+  const closer = await zoom();
+  await button("Zoom out").tap();
+  await expect.poll(zoom).toBeLessThan(closer);
+  await more.tap();
+  await fit.tap();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+
+  await more.tap();
+  const search = page.getByLabel("Search all records");
+  await search.tap();
+  await expect(fit).toBeHidden();
+  await search.fill("Alpha");
+  const clear = button("Clear search");
+  await expect(clear).toHaveCSS("width", "44px");
+  await clear.tap();
+  await expect(search).toHaveValue("");
+
+  await page.getByRole("button", { name: /^Alpha\./ }).press("Enter");
+  await button("Focus on neighbours").tap();
+  await button("Show full graph").tap();
+  await button("Node information").tap();
+  await expect(page.getByRole("dialog", { name: "Node information" })).toBeVisible();
+  await button("Close node information").tap();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect(more).toBeHidden();
+  await expect(fit).toBeVisible();
+  await expect(arrange).toBeVisible();
+  await expect(page.locator(".mobile-selection")).toBeHidden();
 });
