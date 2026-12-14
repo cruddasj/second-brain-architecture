@@ -467,11 +467,12 @@ export default function KnowledgeGraph({
                   type="button"
                   onClick={() => setAutomaticMobileDetails(value => !value)}
                   aria-pressed={automaticMobileDetails}
-                  aria-label={automaticMobileDetails ? "Turn off automatic node information" : "Node information"}
+                  aria-label="Node information"
+                  title={automaticMobileDetails ? "Turn off automatic node information" : "Turn on automatic node information"}
                   aria-haspopup="dialog"
                   aria-controls="mobile-node-information"
                 >
-                  <i className="fa-solid fa-circle-info" aria-hidden="true" />
+                  <i key={selectionVersion} className="fa-solid fa-circle-info" aria-hidden="true" />
                   {visibleIds.has(selected.id) && <span>{selected.title}</span>}
                 </button>
                 <button
@@ -480,7 +481,7 @@ export default function KnowledgeGraph({
                   aria-label={localOnly ? "Show full graph" : "Focus on neighbours"}
                   aria-pressed={localOnly}
                 >
-                  <i className="fa-solid fa-share-nodes" aria-hidden="true" />
+                  <i key={selectionVersion} className="fa-solid fa-share-nodes" aria-hidden="true" />
                 </button>
               </div>
             )}

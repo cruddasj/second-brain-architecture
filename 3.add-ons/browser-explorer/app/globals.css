@@ -586,6 +586,14 @@ body:has(.brain-shell) { overflow: hidden; }
 .mobile-node-dialog .detail-kind { margin-top: 0; }
 .mobile-node-dialog .detail-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 
+@keyframes node-action-pulse {
+  0%, 100% { text-shadow: 0 0 4px transparent, 0 0 10px transparent; }
+  50% { text-shadow: 0 0 4px rgba(255, 255, 255, .85), 0 0 10px rgba(255, 255, 255, .55); }
+}
+@media (max-width: 680px) and (prefers-reduced-motion: no-preference) {
+  .mobile-selection i { animation: node-action-pulse .6s ease-in-out 1; }
+}
+
 /* Keep the reading surface open and lift only the supporting cards. */
 .reader-workspace, .markdown-card { background: transparent; border: none; box-shadow: none; }
 .markdown-content h1, .connection-notice h3 { font-weight: 700; }
