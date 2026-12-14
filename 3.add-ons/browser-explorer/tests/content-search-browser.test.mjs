@@ -643,6 +643,11 @@ test("mobile graph keeps zoom visible and groups layout and selection actions", 
   const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
   await page.goto(origin + "/settings/");
   await seed(page, snapshot([file("2.core/knowledge/one.md", "# Alpha")]));
+  // Start from saved positions so the initial arrangement cannot change zoom during taps.
+  await page.evaluate(scope => localStorage.setItem(`second-brain-graph-positions-v1:${scope}`, JSON.stringify({
+    "collection:knowledge": { x: 350, y: 300 },
+    "2.core/knowledge/one": { x: 100, y: 100 },
+  })), storageScope);
   await page.goto(origin + "/");
   const button = name => page.getByRole("button", { name, exact: true });
   const more = button("More graph tools");
