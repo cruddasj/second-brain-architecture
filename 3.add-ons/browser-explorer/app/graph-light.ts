@@ -28,11 +28,51 @@ function starTile(near: boolean) {
   return `url(${tile.toDataURL()})`;
 }
 
-export function mountStarField(stage: HTMLElement) {
+export function mountStarField(cy: Core, stage: HTMLElement) {
   const [far, near] = stage.querySelectorAll<HTMLElement>(".graph-stars");
   far.style.maskImage = starTile(false);
   near.style.maskImage = starTile(true);
+
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let animations: Animation[] = [];
+  let depth = 0;
+  let timer = 0;
+
+  // Keep the original pace at 1x and limit the speed at extreme zoom levels.
+  function zoomDepth() {
+    const zoom = cy.zoom();
+    return (1 - zoom) / (1 + zoom);
+  }
+
+  function adjustSpeed() {
+    const target = zoomDepth();
+    const settled = Math.abs(target - depth) < 0.01;
+    depth = settled ? target : depth + (target - depth) * 0.35;
+    // Changing playback rate preserves each layer's position along its path.
+    animations[0].updatePlaybackRate(1 + depth * 0.8);
+    animations[1].updatePlaybackRate(1 + depth * 1.6);
+    timer = settled ? 0 : window.setTimeout(adjustSpeed, 50);
+  }
+
+  function onZoom() {
+    if (!timer && animations.length === 2) adjustSpeed();
+  }
+
+  function syncMotion() {
+    window.clearTimeout(timer);
+    timer = 0;
+    animations = motion.matches ? [] : [far, near].flatMap(layer => layer.getAnimations());
+    depth = zoomDepth();
+    onZoom();
+  }
+
+  syncMotion();
+  motion.addEventListener("change", syncMotion);
+  cy.on("zoom", onZoom);
   return () => {
+    window.clearTimeout(timer);
+    motion.removeEventListener("change", syncMotion);
+    cy.off("zoom", onZoom);
     far.style.maskImage = "";
     near.style.maskImage = "";
   };

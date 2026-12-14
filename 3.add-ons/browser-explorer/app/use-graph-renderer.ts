@@ -137,7 +137,7 @@ export function useGraphRenderer({
         palette.fontFamily,
       ),
     });
-    const disposeStars = stage && mountStarField(stage);
+    const disposeStars = stage && mountStarField(cy, stage);
     cy.on("tap", "node", (event) => selectNode(event.target.id()));
     cy.on("tap", (event) => {
       if (event.target === cy) selectNode(null);
