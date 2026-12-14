@@ -491,6 +491,40 @@ test("stars follow the graph viewport at two depths and respect reduced motion",
   }).toBe(true);
 });
 
+test("switching selections leaves unrelated nodes alone until visibility changes", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await page.goto(origin + "/settings/");
+  await seed(page, snapshot(["Alpha", "Beta", "Gamma"].map(title =>
+    file(`2.core/knowledge/${title}.md`, `# ${title}`))));
+  await page.goto(origin + "/");
+  const graph = page.locator(".cytoscape-graph");
+  await page.getByRole("button", { name: /^Alpha\./ }).press("Enter");
+  await expect(page.locator(".graph-light")).toBeAttached();
+  await graph.evaluate(el => {
+    const node = el._cyreg.cy.nodes('[title = "Gamma"]');
+    el.dataset.writes = "0";
+    node.on("style class", () => { el.dataset.writes = String(Number(el.dataset.writes) + 1); });
+  });
+  await page.getByRole("button", { name: /^Beta\./ }).press("Enter");
+  await expect.poll(() => graph.evaluate(el =>
+    el._cyreg.cy.nodes(".selected").first().data("title"))).toBe("Beta");
+  await expect(graph).toHaveAttribute("data-writes", "0");
+
+  const state = () => graph.evaluate(el => {
+    const node = el._cyreg.cy.nodes('[title = "Gamma"]');
+    return [node.hasClass("dimmed"), node.hasClass("focus-hidden"), node.style("display")];
+  });
+  await page.getByRole("button", { name: "Focus on neighbours" }).click();
+  await expect.poll(state).toEqual([true, true, "element"]);
+  await page.getByRole("button", { name: "Show full graph" }).click();
+  await expect.poll(state).toEqual([true, false, "element"]);
+  await page.getByLabel("Search all records").fill("Beta");
+  await expect.poll(state).toEqual([true, true, "none"]);
+  await page.getByLabel("Search all records").clear();
+  await expect.poll(state).toEqual([true, false, "element"]);
+});
+
 test("graph lighting follows selection, filters and reduced motion without moving nodes", async t => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });

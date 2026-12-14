@@ -1,6 +1,6 @@
 "use client";
 
-import cytoscape, { type Core, type NodeCollection, type NodeSingular } from "cytoscape";
+import cytoscape, { type Core, type NodeCollection, type NodeSingular, type SingularElementArgument } from "cytoscape";
 import { useCallback, useEffect, useRef } from "react";
 import { createDragPhysics } from "./drag-physics";
 import { bindLabelSpacing } from "./graph-labels";
@@ -13,6 +13,18 @@ import { loadPositions, savePositions } from "./graph-positions";
 const minZoom = 0.025;
 const maxZoom = 1.6;
 const fitPadding = 72;
+
+// Cytoscape emits style events even when a class or display value is unchanged.
+function setClass(element: SingularElementArgument, name: string, enabled: boolean) {
+  if (element.hasClass(name) !== enabled) element.toggleClass(name, enabled);
+}
+
+function setVisibility(node: SingularElementArgument, visible: boolean, interactive: boolean) {
+  const display = visible ? "element" : "none";
+  if (node.style("display") !== display) node.style("display", display);
+  const hidden = !interactive;
+  if (node.hasClass("focus-hidden") !== hidden) node.toggleClass("focus-hidden", hidden);
+}
 
 function fitNodes(cy: Core, nodes: NodeCollection) {
   const width = cy.width();
@@ -349,36 +361,26 @@ export function useGraphRenderer({
         containerRef.current?.classList.remove("node-hover");
       }
       cy.nodes().forEach((node) => {
-        node.style("display", visibleIds.has(node.id()) ? "element" : "none");
-        node.toggleClass(
-          "dimmed",
-          highlight && !neighbours.has(node.id()) && node.id() !== selectedId,
-        );
-        node.toggleClass("selected", node.id() === selectedId);
-        node.toggleClass("keyboard-focus", node.id() === keyboardFocusId);
-        node.toggleClass("focus-hidden", !interactiveIds.has(node.id()));
+        const id = node.id();
+        setVisibility(node, visibleIds.has(id), interactiveIds.has(id));
+        setClass(node, "dimmed", highlight && !neighbours.has(id) && id !== selectedId);
+        setClass(node, "selected", id === selectedId);
+        setClass(node, "keyboard-focus", id === keyboardFocusId);
       });
       cy.edges().forEach((edge) => {
-        const visible =
-          visibleIds.has(edge.source().id()) &&
-          visibleIds.has(edge.target().id());
-        edge.style("display", visible ? "element" : "none");
-        edge.toggleClass("dimmed", highlight);
-        edge.toggleClass(
-          "connected",
-          edge.source().id() === selectedId ||
-            edge.target().id() === selectedId ||
-            edge.source().id() === keyboardFocusId ||
-            edge.target().id() === keyboardFocusId,
+        const source = edge.source().id(), target = edge.target().id();
+        setVisibility(edge,
+          visibleIds.has(source) && visibleIds.has(target),
+          interactiveIds.has(source) && interactiveIds.has(target),
         );
-        edge.toggleClass(
-          "focus-hidden",
-          !interactiveIds.has(edge.source().id()) ||
-            !interactiveIds.has(edge.target().id()),
+        setClass(edge, "dimmed", highlight);
+        setClass(edge, "connected",
+          source === selectedId || target === selectedId ||
+          source === keyboardFocusId || target === keyboardFocusId,
         );
       });
     });
-  }, [interactiveIds, keyboardFocusId, neighbours, selectedId, visibleIds]);
+  }, [graph, themeColours, interactiveIds, keyboardFocusId, neighbours, selectedId, visibleIds]);
 
   useEffect(() => {
     const cy = cyRef.current;

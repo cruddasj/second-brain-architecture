@@ -12,7 +12,8 @@ export function bindLabelSpacing(cy: Core, selectedId: string | null) {
     // Only restyle the whole graph when crossing the zoom threshold.
     if (zoomedOut !== (zoom < 0.75)) {
       zoomedOut = zoom < 0.75;
-      cy.nodes().toggleClass("zoomed-out", zoomedOut);
+      cy.nodes().filter(node => node.hasClass("zoomed-out") !== zoomedOut)
+        .toggleClass("zoomed-out", zoomedOut);
     }
     if (!selected?.length) return;
     const collection = selected.hasClass("collection");
