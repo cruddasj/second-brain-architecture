@@ -13,12 +13,20 @@ export function createDragPhysics(nodes: Body[], links: Link[], pinnedId: string
     return [{ a, b, rest: Math.hypot(b.x - a.x, b.y - a.y) }];
   });
   const pinned = byId.get(pinnedId);
+  const forces = new Map(bodies.map(body => [body, { x: 0, y: 0 }]));
+  const order = bodies.map((_, i) => i);
+  const padding = 34;
+  const maxRadius = bodies.reduce((max, body) => Math.max(max, body.radius), 0);
   return {
     bodies,
     pin(x: number, y: number) { if (pinned) { pinned.x = x; pinned.y = y; } },
     // One fixed 60 Hz step. Rest lengths preserve the user's existing arrangement.
     step() {
-      const forces = new Map(bodies.map(body => [body, { x: (body.anchorX - body.x) * .002, y: (body.anchorY - body.y) * .002 }]));
+      for (const body of bodies) {
+        const force = forces.get(body)!;
+        force.x = (body.anchorX - body.x) * .002;
+        force.y = (body.anchorY - body.y) * .002;
+      }
       for (const { a, b, rest } of springs) {
         const dx = b.x - a.x, dy = b.y - a.y;
         const distance = Math.hypot(dx, dy);
@@ -28,12 +36,18 @@ export function createDragPhysics(nodes: Body[], links: Link[], pinnedId: string
         forces.get(a)!.x += fx; forces.get(a)!.y += fy;
         forces.get(b)!.x -= fx; forces.get(b)!.y -= fy;
       }
-      for (let i = 0; i < bodies.length; i++) {
-        for (let j = i + 1; j < bodies.length; j++) {
-          const a = bodies[i], b = bodies[j];
+      // Sweep left to right without changing the saved node order. Once the
+      // largest possible neighbour is out of reach, all remaining nodes are too far away.
+      order.sort((i, j) => bodies[i].x - bodies[j].x || i - j);
+      for (let left = 0; left < order.length; left++) {
+        const i = order[left], a = bodies[i];
+        for (let right = left + 1; right < order.length; right++) {
+          const j = order[right], b = bodies[j];
           let dx = b.x - a.x, dy = b.y - a.y;
+          if (dx >= a.radius + maxRadius + padding) break;
+          const clearance = a.radius + b.radius + padding;
+          if (Math.abs(dy) >= clearance) continue;
           let distance = Math.hypot(dx, dy);
-          const clearance = a.radius + b.radius + 34;
           if (distance >= clearance) continue;
           // Deterministic separation also handles exactly overlapping nodes.
           if (distance < .001) { dx = (i + j) % 2 ? 1 : -1; dy = 1; distance = Math.SQRT2; }

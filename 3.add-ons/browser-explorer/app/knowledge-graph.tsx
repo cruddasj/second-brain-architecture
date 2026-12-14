@@ -366,6 +366,8 @@ export default function KnowledgeGraph({
               </>
             )}
           </div>
+          <div className="graph-stars" aria-hidden="true" />
+          <div className="graph-stars" aria-hidden="true" />
           {selectedId && (
             <canvas ref={lightRef} className="graph-light" aria-hidden="true" />
           )}
