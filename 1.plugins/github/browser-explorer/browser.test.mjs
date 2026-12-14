@@ -107,7 +107,7 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   assert.equal(await information.count(), 0, "Selection controls start hidden");
   await page.getByRole("button", { name: /Remote-only fixture/ }).press("Enter");
   await information.waitFor();
-  assert.equal(await information.getAttribute("aria-pressed"), "false");
+  assert.equal(await information.getAttribute("aria-pressed"), null);
   assert.equal(await information.locator("i").evaluate(el => getComputedStyle(el).animationName), "node-action-pulse");
   const menuIcons = await page.locator(".navigation-icon").evaluateAll(icons => icons.map(el => getComputedStyle(el).fontSize));
   assert.equal(new Set(menuIcons).size, 1, "Mobile settings cog matches the other menu icon sizes");
@@ -155,7 +155,7 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
       return pixels.some((value, index) => index % 4 === 3 && value > 0);
     }));
     assert.deepEqual(await graphState(), beforeResume, `${trigger}: recovery preserves graph state and viewport`);
-    assert.equal(await information.getAttribute("aria-pressed"), "false");
+    assert.equal(await information.getAttribute("aria-pressed"), null);
   }
   await page.getByRole("textbox", { name: "Search all records" }).fill("");
   await information.click();
@@ -166,18 +166,19 @@ test("installed shell syncs a remote fixture into graph and reader, refreshes at
   await dialog.getByRole("button", { name: "Close node information" }).click();
   assert.equal(await dialog.isVisible(), false);
   assert.equal(await information.evaluate(element => document.activeElement === element), true);
-  assert.equal(await information.getAttribute("aria-pressed"), "true", "Closing details keeps automatic information enabled");
+  const originalNode = page.getByRole("button", { name: /Remote-only fixture/ });
+  await originalNode.press("Enter");
+  assert.equal(await dialog.isVisible(), false, "Reselecting the same node leaves details closed");
   const anotherNode = page.locator(".graph-keyboard-nodes button").filter({ hasNotText: "Remote-only fixture" }).first();
   const anotherTitle = await anotherNode.textContent();
   await anotherNode.press("Enter");
+  assert.equal(await dialog.isVisible(), false, "Selecting another node leaves details closed");
+  await information.click();
   await dialog.getByRole("heading", { name: anotherTitle, exact: true }).waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await dialog.isVisible(), false);
-  assert.equal(await information.getAttribute("aria-pressed"), "true", "Escape also preserves automatic information");
-  await information.click();
-  assert.equal(await information.getAttribute("aria-pressed"), "false");
-  await page.getByRole("button", { name: /Remote-only fixture/ }).press("Enter");
-  assert.equal(await dialog.isVisible(), false, "Disabled information stays closed on selection");
+  await originalNode.press("Enter");
+  assert.equal(await dialog.isVisible(), false, "Escape also leaves details closed on selection");
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await information.locator("i").evaluate(el => getComputedStyle(el).animationName), "none");
   await page.emulateMedia({ reducedMotion: "no-preference" });
