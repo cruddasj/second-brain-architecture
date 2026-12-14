@@ -345,50 +345,9 @@ and do not replace review or CI. See the [pre-commit documentation](https://pre-
 
 ## Explore your second brain
 
-For AI-assisted lookup, the optional [knowledge retrieval tool](3.add-ons/knowledge-retrieval/README.md) searches a verified Git revision and returns readable context with source links. It reuses unchanged records in a private disposable cache and reports omitted history or unresolved evidence. It does not replace ordinary Markdown navigation.
-
-Core can always be browsed directly as Markdown through [`2.core/index.md`](2.core/index.md).
-
-The optional [`Browser explorer`](3.add-ons/browser-explorer/README.md) provides a visual knowledge graph and Markdown reader.
-
-The graph visualises explicit links between records while the Markdown files remain the canonical source of truth. Containers are available for the Browser explorer website layer; Core remains ordinary Markdown.
-
-### Run the Browser explorer locally
-
-Use the [setup prerequisites](SETUP.md#prerequisites), then run from the repository root:
-
-```bash
-npm --prefix 3.add-ons/browser-explorer ci
-npm --prefix 3.add-ons/browser-explorer run brain:check
-npm --prefix 3.add-ons/browser-explorer run dev
-```
-
-### Run the Browser explorer in a container
-
-With Docker Engine and Compose available, run from `3.add-ons/browser-explorer/`:
-
-```bash
-docker compose up --build explorer
-docker compose run --build --rm checks
-docker compose down
-```
-
-Open `http://localhost:3000`. The checks service exits nonzero on validation failure.
-The [Dockerfile](3.add-ons/browser-explorer/Dockerfile) supplies Node.js 24, Python 3 and Git, installs locked
-npm dependencies and runs as a non-root user. The [Compose configuration](3.add-ons/browser-explorer/docker-compose.yml)
-binds the explorer to loopback only, following Docker's [port publishing guidance](https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports/).
-
-This is a local development snapshot, not a production deployment. Rebuild after
-edits. Files are copied into the image with a disposable Git index so the reader
-works without host Git history. Host files are not mounted or modified. The snapshot
-includes non-ignored working-tree files, including uncommitted Markdown. The
-[build exclusions](3.add-ons/browser-explorer/Dockerfile.dockerignore) omit credentials, caches and unsupported raw
-sources, but allowed text may still be sensitive. Keep images and build caches
-private; never publish an image made from a personal second brain.
-
-The ignore file sits beside the Dockerfile and uses Docker's
-[Dockerfile-specific naming](https://docs.docker.com/build/concepts/context/#filename-and-location).
-Its patterns remain relative to the repository-root build context used by Compose.
+* [Browse the Markdown index](2.core/index.md) to read your notes directly.
+* [Run the Browser explorer](3.add-ons/browser-explorer/README.md#build-and-run) to read notes and explore their links in an interactive graph. The add-on README also covers [Docker and other ways to run it](3.add-ons/browser-explorer/README.md#other-ways-to-run).
+* Use the [knowledge retrieval tool](3.add-ons/knowledge-retrieval/README.md) for AI-assisted searches with links to the source records.
 
 ## Repository layout
 
