@@ -437,7 +437,7 @@ test("two fingers rotate the mobile graph, preserve pinch zoom and save position
   assert.ok(await zoom() < restoredZoom);
 });
 
-test("stars follow the graph viewport at two depths and respect reduced motion", async t => {
+test("stars drift independently of the graph and respect reduced motion", async t => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ reducedMotion: "reduce" });
   await page.goto(origin + "/settings/");
@@ -445,50 +445,44 @@ test("stars follow the graph viewport at two depths and respect reduced motion",
   await page.goto(origin + "/");
   const graph = page.locator(".cytoscape-graph");
   await expect(page.getByRole("button", { name: /^Alpha\./ })).toBeAttached();
-  const stars = () => graph.evaluate(el => {
-    const stage = el.parentElement.getBoundingClientRect();
-    return Array.from(el.parentElement.querySelectorAll(".graph-stars"), layer => {
-      const style = getComputedStyle(layer);
-      const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
-      const box = layer.getBoundingClientRect();
-      return {
-        x: Math.abs(matrix.m41) < 0.001 ? 0 : matrix.m41,
-        size: parseFloat(style.maskSize) * matrix.a,
-        position: style.maskPosition,
-        covers: box.left <= stage.left && box.top <= stage.top &&
-          box.right >= stage.right && box.bottom >= stage.bottom,
-      };
-    });
-  });
-  const pan = x => graph.evaluate((el, x) => new Promise(resolve => {
-    const cy = el._cyreg.cy;
-    cy.one("render", () => resolve());
-    cy.panBy({ x, y: 0 });
-  }), x);
-  const initial = await stars();
-  await pan(100);
-  assert.deepEqual(await stars(), initial);
+  const layers = page.locator(".graph-stars");
+  const transforms = () => layers.evaluateAll(items => items.map(item => getComputedStyle(item).transform));
+  await expect(layers).toHaveCount(2);
+  assert.deepEqual(await transforms(), ["none", "none"]);
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  // Multiple viewport events before a render should move each layer once by the full distance.
-  await graph.evaluate(el => {
-    for (let i = 0; i < 4; i++) el._cyreg.cy.panBy({ x: 25, y: 0 });
-  });
-  await expect.poll(async () => (await stars()).map(layer => layer.x)).toEqual([18, 46]);
-  await pan(-100);
-  await expect.poll(stars).toEqual(initial);
+  await expect.poll(async () => (await transforms()).every(value => value !== "none")).toBe(true);
+  const start = await transforms();
+  await expect.poll(async () => (await transforms()).every((value, i) => value !== start[i])).toBe(true);
 
-  await pan(1000);
-  await expect.poll(async () => (await stars()).every((layer, i) =>
-    layer.covers && layer.position !== initial[i].position)).toBe(true);
+  // Sample a full cycle without waiting for the slow animation to finish.
+  const speeds = await layers.evaluateAll(items => items.map(item => {
+    const animation = item.getAnimations()[0];
+    animation.pause();
+    const { duration, delay } = animation.effect.getTiming();
+    const stage = item.parentElement.getBoundingClientRect();
+    const sample = time => {
+      animation.currentTime = duration + delay + time;
+      const box = item.getBoundingClientRect();
+      if (box.left > stage.left || box.right < stage.right ||
+          box.top > stage.top || box.bottom < stage.bottom) throw new Error("Exposed star layer edge");
+      return box;
+    };
+    const first = sample(0), next = sample(1000);
+    for (const fraction of [0.25, 0.5, 0.75, 1]) sample(duration * fraction);
+    return Math.hypot(next.x - first.x, next.y - first.y);
+  }));
+  assert.ok(speeds[0] > 0 && speeds[0] < speeds[1] && speeds[1] < 3);
+
+  const paused = await transforms();
   await graph.evaluate(el => {
     const cy = el._cyreg.cy;
-    cy.zoom({ level: cy.zoom() / 2, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+    cy.panBy({ x: 1000, y: -250 });
+    cy.zoom(cy.zoom() / 2);
   });
-  await expect.poll(async () => {
-    const [far, near] = await stars();
-    return near.covers && far.covers && near.size < far.size && far.size < 640;
-  }).toBe(true);
+  assert.deepEqual(await transforms(), paused);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(transforms).toEqual(["none", "none"]);
 });
 
 test("switching selections leaves unrelated nodes alone until visibility changes", async t => {

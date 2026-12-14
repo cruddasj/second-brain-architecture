@@ -4,7 +4,7 @@ import cytoscape, { type Core, type NodeCollection, type NodeSingular, type Sing
 import { useCallback, useEffect, useRef } from "react";
 import { createDragPhysics } from "./drag-physics";
 import { bindLabelSpacing } from "./graph-labels";
-import { bindStarField, lightConnections } from "./graph-light";
+import { lightConnections, mountStarField } from "./graph-light";
 import { bindGraphRotation } from "./graph-rotation";
 import type { GraphData, Point } from "./graph-types";
 import { graphElements, graphStyles } from "./graph-presentation";
@@ -137,7 +137,7 @@ export function useGraphRenderer({
         palette.fontFamily,
       ),
     });
-    const disposeStars = stage && bindStarField(cy, stage);
+    const disposeStars = stage && mountStarField(stage);
     cy.on("tap", "node", (event) => selectNode(event.target.id()));
     cy.on("tap", (event) => {
       if (event.target === cy) selectNode(null);

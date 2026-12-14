@@ -76,14 +76,23 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 }
 .graph-stars {
   position: absolute;
-  /* Cover a 48px translation even at 90% scale. */
-  inset: calc(-10% - 64px);
+  --drift-radius: 24px;
+  inset: calc(-1 * var(--drift-radius) - 1px);
   pointer-events: none;
   background: var(--primary);
   mask-image: linear-gradient(transparent, transparent);
   mask-position: center;
   mask-size: 640px;
-  will-change: transform;
+}
+.graph-stars + .graph-stars { --drift-radius: 48px; }
+/* The rotations cancel, so each layer drifts in a loop without spinning. */
+@keyframes star-drift {
+  from { transform: rotate(0turn) translateX(var(--drift-radius)) rotate(0turn); }
+  to { transform: rotate(1turn) translateX(var(--drift-radius)) rotate(-1turn); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .graph-stars { animation: star-drift 150s linear infinite; }
+  .graph-stars + .graph-stars { animation-duration: 120s; animation-delay: -12s; }
 }
 .graph-light { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cytoscape-graph { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; cursor: default; touch-action: none; }
