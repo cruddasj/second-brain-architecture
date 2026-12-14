@@ -68,13 +68,24 @@ self.addEventListener("message", event => {
 });
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== self.location.origin || !url.pathname.startsWith(BASE) || event.request.headers?.has("authorization")) return;
-  if (event.request.mode === "navigate") {
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE) || event.request.headers?.has("authorization")) return;
+  // The static router probes the destination before requesting its route data.
+  const probe = event.request.method === "HEAD" && !url.search;
+  if (!probe && event.request.method !== "GET") return;
+  if (probe || event.request.mode === "navigate") {
     const route = url.pathname.replace(/\\/$/, "");
     const key = route + "/index.html";
     if (!ASSETS.includes(key)) return;
-    event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(key)) || fetch(event.request)));
-  } else if (ASSETS.includes(url.pathname) && !url.search) {
+    event.respondWith(caches.open(CACHE).then(async cache => {
+      const page = await cache.match(key);
+      if (!page) return fetch(event.request);
+      return probe ? new Response(null, { status: page.status, headers: page.headers }) : page;
+    }));
+    return;
+  }
+  // Next adds a routing token to static route data. Only reuse exported files.
+  const routeData = url.pathname.endsWith(".txt") && url.searchParams.size === 1 && url.searchParams.has("_rsc");
+  if (ASSETS.includes(url.pathname) && (!url.search || routeData)) {
     event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(url.pathname)) || fetch(event.request)));
   }
 });

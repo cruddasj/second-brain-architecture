@@ -49,6 +49,9 @@ test("service worker caches only the shell and serves every record query from th
  });
  await new Promise((resolve, reject) => listeners.install({ waitUntil: p => p.then(resolve, reject) }));
  function dispatch(url, mode = "cors") { let result; listeners.fetch({ request: { url, method: "GET", mode }, respondWith: p => { result = p; } }); return result; }
+ const route = appPath("/markdown/index.txt");
+ assert.equal(await dispatch("https://example.test" + route + "?_rsc=token"), "cached:" + route);
+ assert.equal(await dispatch("https://example.test" + route + "?_rsc=token&file=test"), undefined);
  assert.equal(await dispatch("https://other.test/private"), undefined);
  assert.equal(await dispatch("https://example.test/brain-data.json"), undefined);
  assert.equal(await dispatch("https://example.test" + appPath("/record/?file=private.md"), "navigate"), "cached:" + appPath("/record/index.html"));

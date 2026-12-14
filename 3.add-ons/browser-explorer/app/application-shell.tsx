@@ -1,6 +1,7 @@
 "use client";
 
 import { appPath } from "../offline/paths.mjs";
+import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -43,10 +44,16 @@ export default function ApplicationShell({ children }: { children: ReactNode }) 
       </div>
       <div className="navigation-content">
         <nav className="application-menu" aria-label="Explorer destinations">
-          {destinations.map((item) => <a key={item.href} href={appPath(item.href === "/" ? "/" : item.href + "/")} aria-current={item.active ? "page" : undefined} aria-label={item.label} title={item.label}>
-            <span className="navigation-icon" aria-hidden="true"><i className={`fa-solid ${item.icon}`} /></span><span className="navigation-label">{item.label}</span>
-            <span className="navigation-short">{item.short}</span>
-          </a>)}
+          {destinations.map((item) => {
+            // Keep the loaded snapshot and search worker alive when opening the reader.
+            const reader = item.href === "/markdown";
+            const Destination = reader ? Link : "a";
+            const route = item.href === "/" ? "/" : item.href + "/";
+            return <Destination key={item.href} href={reader ? route : appPath(route)} aria-current={item.active ? "page" : undefined} aria-label={item.label} title={item.label}>
+              <span className="navigation-icon" aria-hidden="true"><i className={`fa-solid ${item.icon}`} /></span><span className="navigation-label">{item.label}</span>
+              <span className="navigation-short">{item.short}</span>
+            </Destination>;
+          })}
         </nav>
         <ExplorerVersion />
       </div>
