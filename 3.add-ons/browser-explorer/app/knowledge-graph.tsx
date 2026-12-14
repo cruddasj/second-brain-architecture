@@ -46,7 +46,6 @@ export default function KnowledgeGraph({
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [automaticMobileDetails, setAutomaticMobileDetails] = useState(false);
   const [selectionVersion, setSelectionVersion] = useState(0);
   const [detailOpen, setDetailOpen] = useState(true);
   const [localOnly, setLocalOnly] = useState(false);
@@ -169,17 +168,6 @@ export default function KnowledgeGraph({
   useEffect(() => {
     if (!selected) mobileDialogRef.current?.close();
   }, [selected]);
-  // Closing the dialog keeps the mode enabled; only the information toggle
-  // disables it. A new selection (including the same node) opens fresh details.
-  useEffect(() => {
-    if (
-      automaticMobileDetails &&
-      selectedId &&
-      window.matchMedia("(max-width: 680px)").matches
-    ) {
-      mobileDialogRef.current?.showModal();
-    }
-  }, [automaticMobileDetails, selectedId, selectionVersion]);
 
   const nodeDetails = selected ? (
     <>
@@ -465,10 +453,8 @@ export default function KnowledgeGraph({
               <div className="mobile-selection">
                 <button
                   type="button"
-                  onClick={() => setAutomaticMobileDetails(value => !value)}
-                  aria-pressed={automaticMobileDetails}
+                  onClick={() => mobileDialogRef.current?.showModal()}
                   aria-label="Node information"
-                  title={automaticMobileDetails ? "Turn off automatic node information" : "Turn on automatic node information"}
                   aria-haspopup="dialog"
                   aria-controls="mobile-node-information"
                 >
