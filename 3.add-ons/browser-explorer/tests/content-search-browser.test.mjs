@@ -297,7 +297,10 @@ test("existing graph and reader controls search saved bodies, refresh the cache 
   await page.reload();
   await graphSearch.fill("replacementwrod");
   await expect(page.locator(".graph-keyboard-nodes button")).toHaveText(["Sample record"]);
+  await page.evaluate(() => { window.graphDocument = document; });
   await page.getByRole("link", { name: "Markdown reader", exact: true }).click();
+  await expect(readerSearch).toBeVisible();
+  assert.ok(await page.evaluate(() => window.graphDocument === document), "Opening Reader keeps the loaded app alive offline");
   await readerSearch.fill("replacementwrod");
   await expect(page.getByRole("link", { name: /Sample record/ })).toBeVisible();
   await context.setOffline(false);
