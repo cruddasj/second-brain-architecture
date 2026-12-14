@@ -472,7 +472,8 @@ test("stars drift independently of the graph and respect reduced motion", async 
     for (const fraction of [0.25, 0.5, 0.75, 1]) sample(duration * fraction);
     return Math.hypot(next.x - first.x, next.y - first.y);
   }));
-  assert.ok(speeds[0] > 0 && speeds[0] < speeds[1] && speeds[1] < 3);
+  assert.ok(speeds[0] > 1.2 && speeds[0] < 1.3);
+  assert.ok(speeds[1] > 3.1 && speeds[1] < 3.2);
 
   const paused = await transforms();
   await graph.evaluate(el => {
