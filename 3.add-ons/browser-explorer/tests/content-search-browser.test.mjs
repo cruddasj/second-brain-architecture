@@ -297,6 +297,9 @@ test("existing graph and reader controls search saved bodies, refresh the cache 
   await page.reload();
   await graphSearch.fill("replacementwrod");
   await expect(page.locator(".graph-keyboard-nodes button")).toHaveText(["Sample record"]);
+  await graphSearch.clear();
+  await page.getByRole("button", { name: "More graph tools" }).click();
+  await page.getByRole("button", { name: "Arrange graph", exact: true }).click();
   await page.evaluate(() => { window.graphDocument = document; });
   await page.getByRole("link", { name: "Markdown reader", exact: true }).click();
   await expect(readerSearch).toBeVisible();

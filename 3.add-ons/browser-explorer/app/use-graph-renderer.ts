@@ -1,6 +1,6 @@
 "use client";
 
-import cytoscape, { type Core, type NodeCollection, type NodeSingular, type SingularElementArgument } from "cytoscape";
+import cytoscape, { type Core, type Layouts, type NodeCollection, type NodeSingular, type SingularElementArgument } from "cytoscape";
 import { useCallback, useEffect, useRef } from "react";
 import { createDragPhysics } from "./drag-physics";
 import { bindLabelSpacing } from "./graph-labels";
@@ -82,6 +82,7 @@ export function useGraphRenderer({
   const hoveredIdRef = useRef<string | null>(null);
   const cyRef = useRef<Core | null>(null);
   const stopDragRef = useRef<() => void>(() => {});
+  const layoutsRef = useRef(new Set<Layouts>());
   const hasInitialFitRef = useRef(false);
 
   const arrangeGraph = useCallback(() => {
@@ -105,7 +106,11 @@ export function useGraphRenderer({
       fit: true,
       randomize: true,
     });
+    const layouts = layoutsRef.current;
+    layouts.add(layout);
     layout.one("layoutstop", () => {
+      layouts.delete(layout);
+      if (cyRef.current !== cy) return;
       const saved = loadPositions();
       visibleNodes.forEach((node) => {
         saved[node.id()] = node.position();
@@ -310,6 +315,7 @@ export function useGraphRenderer({
     motion.addEventListener("change", suspend);
     const resizeObserver = new ResizeObserver(() => cy.resize());
     resizeObserver.observe(containerRef.current);
+    const layouts = layoutsRef.current;
     cyRef.current = cy;
     return () => {
       cancelAnimationFrame(restoreFrame);
@@ -325,7 +331,13 @@ export function useGraphRenderer({
       resizeObserver.disconnect();
       cyRef.current = null;
       disposeStars?.();
-      cy.destroy();
+      if (layouts.size) {
+        // CoSE writes final positions on its queued frame even after stop().
+        for (const layout of layouts) layout.stop();
+        requestAnimationFrame(() => cy.destroy());
+      } else {
+        cy.destroy();
+      }
     };
   }, [selectNode]);
 
