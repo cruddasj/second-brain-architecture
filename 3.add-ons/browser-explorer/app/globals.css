@@ -564,6 +564,8 @@ body:has(.brain-shell) { overflow: hidden; }
 .mobile-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--line-soft); font-weight: 700; }
 .mobile-dialog-header button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; }
 .mobile-node-dialog .detail-content { display: block; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
+.mobile-node-dialog .detail-kind { margin-top: 0; }
+.mobile-node-dialog .detail-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 
 @keyframes node-action-pulse {
   0%, 100% { text-shadow: 0 0 4px transparent, 0 0 10px transparent; }
