@@ -47,3 +47,17 @@ test("filtered endpoints and duplicate links do not add spurious forces", () => 
   settle(first); settle(second);
   assert.deepEqual(first.bodies, second.bodies);
 });
+
+test("the collision sweep follows a dragged node past smaller neighbours", () => {
+  const sim = createDragPhysics([
+    { ...node("large", 70), radius: 30 },
+    node("small", 64, 200),
+    node("dragged", 500),
+  ], [], "dragged");
+  sim.step();
+  sim.pin(0, 0);
+  sim.step();
+  assert.deepEqual(sim.bodies.map(body => body.id), ["large", "small", "dragged"]);
+  assert.ok(sim.bodies[0].x > 70);
+  assert.equal(sim.bodies[1].x, 64);
+});

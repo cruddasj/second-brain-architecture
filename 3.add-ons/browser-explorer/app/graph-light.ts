@@ -28,42 +28,78 @@ function starTile(near: boolean) {
   return `url(${tile.toDataURL()})`;
 }
 
+function starLayer(element: HTMLElement, depth: number, near: boolean) {
+  const style = element.style;
+  style.maskImage = starTile(near);
+  let size = tileSize, x = 0, y = 0;
+  let paintedSize = size, paintedX = x, paintedY = y;
+
+  function move(dx: number, dy: number, ratio: number) {
+    // Preserve the pinch or wheel anchor, even across several events in one frame.
+    const scale = ratio ** depth;
+    const travel = ratio === 1 ? depth : (scale - 1) / (ratio - 1);
+    x = x * scale + dx * travel;
+    y = y * scale + dy * travel;
+    size *= scale;
+  }
+
+  function paint() {
+    const scale = size / paintedSize;
+    const tx = x - paintedX * scale, ty = y - paintedY * scale;
+    // Transform the cached layer while its extra border still covers the stage.
+    // Beyond that, centre it again with the same part of the tile in view.
+    if (Math.abs(tx) > 48 || Math.abs(ty) > 48 || scale < 0.9 || scale > 1.2) {
+      x %= size;
+      y %= size;
+      paintedX = x;
+      paintedY = y;
+      paintedSize = size;
+      style.maskPosition = `calc(50% + ${x}px) calc(50% + ${y}px)`;
+      style.maskSize = `${size}px`;
+      style.transform = "";
+    } else {
+      style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+    }
+  }
+
+  return { move, paint };
+}
+
 export function bindStarField(cy: Core, stage: HTMLElement) {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  stage.style.setProperty("--stars", [starTile(false), starTile(true)].join(", "));
-  const layers = [0.12, 0.32].map(depth => ({ depth, x: 0, y: 0, size: tileSize }));
+  const [far, near] = stage.querySelectorAll<HTMLElement>(".graph-stars");
+  const layers = [starLayer(far, 0.18, false), starLayer(near, 0.46, true)];
   let pan = { ...cy.pan() };
   let zoom = cy.zoom();
+  let dirty = false;
 
   function update() {
     const next = cy.pan();
-    const ratio = cy.zoom() / zoom;
-    // Separate translation from zoom about the centre of the stage.
-    const dx = next.x - pan.x + (cy.width() / 2 - pan.x) * (ratio - 1);
-    const dy = next.y - pan.y + (cy.height() / 2 - pan.y) * (ratio - 1);
+    const nextZoom = cy.zoom();
+    const ratio = nextZoom / zoom;
     if (!motion.matches) {
-      for (const layer of layers) {
-        // Scale less than the graph, keeping the same pinch or wheel anchor.
-        const scale = ratio ** layer.depth;
-        const travel = ratio === 1 ? layer.depth : (scale - 1) / (ratio - 1);
-        layer.x = layer.x * scale + dx * travel;
-        layer.y = layer.y * scale + dy * travel;
-        layer.size *= scale;
-      }
-      stage.style.setProperty("--star-position", layers.map(({ x, y }) =>
-        `calc(50% + ${x}px) calc(50% + ${y}px)`).join(", "));
-      stage.style.setProperty("--star-size", layers.map(({ size }) =>
-        `${size}px`).join(", "));
+      const dx = next.x - pan.x + (cy.width() / 2 - pan.x) * (ratio - 1);
+      const dy = next.y - pan.y + (cy.height() / 2 - pan.y) * (ratio - 1);
+      for (const layer of layers) layer.move(dx, dy, ratio);
+      dirty = true;
     }
     pan = { ...next };
-    zoom = cy.zoom();
+    zoom = nextZoom;
   }
 
-  update();
+  function paint() {
+    if (!dirty) return;
+    dirty = false;
+    for (const layer of layers) layer.paint();
+  }
+
   cy.on("viewport", update);
+  cy.on("render", paint);
   return () => {
     cy.off("viewport", update);
-    for (const name of ["--stars", "--star-position", "--star-size"]) stage.style.removeProperty(name);
+    cy.off("render", paint);
+    far.removeAttribute("style");
+    near.removeAttribute("style");
   };
 }
 

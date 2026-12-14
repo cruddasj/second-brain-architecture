@@ -446,27 +446,49 @@ test("stars follow the graph viewport at two depths and respect reduced motion",
   const graph = page.locator(".cytoscape-graph");
   await expect(page.getByRole("button", { name: /^Alpha\./ })).toBeAttached();
   const stars = () => graph.evaluate(el => {
-    const style = getComputedStyle(el.parentElement, "::before");
-    return { position: style.maskPosition, size: style.maskSize };
+    const stage = el.parentElement.getBoundingClientRect();
+    return Array.from(el.parentElement.querySelectorAll(".graph-stars"), layer => {
+      const style = getComputedStyle(layer);
+      const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+      const box = layer.getBoundingClientRect();
+      return {
+        x: Math.abs(matrix.m41) < 0.001 ? 0 : matrix.m41,
+        size: parseFloat(style.maskSize) * matrix.a,
+        position: style.maskPosition,
+        covers: box.left <= stage.left && box.top <= stage.top &&
+          box.right >= stage.right && box.bottom >= stage.bottom,
+      };
+    });
   });
-  const pan = x => graph.evaluate((el, x) => { el._cyreg.cy.panBy({ x, y: 0 }); }, x);
+  const pan = x => graph.evaluate((el, x) => new Promise(resolve => {
+    const cy = el._cyreg.cy;
+    cy.one("render", () => resolve());
+    cy.panBy({ x, y: 0 });
+  }), x);
   const initial = await stars();
   await pan(100);
   assert.deepEqual(await stars(), initial);
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await pan(100);
-  const moved = await stars();
-  assert.match(moved.position, /50% \+ 12px.*50% \+ 32px/);
-  assert.equal(moved.size, initial.size);
+  // Multiple viewport events before a render should move each layer once by the full distance.
+  await graph.evaluate(el => {
+    for (let i = 0; i < 4; i++) el._cyreg.cy.panBy({ x: 25, y: 0 });
+  });
+  await expect.poll(async () => (await stars()).map(layer => layer.x)).toEqual([18, 46]);
   await pan(-100);
-  assert.equal((await stars()).position, "50% 50%, 50% 50%");
+  await expect.poll(stars).toEqual(initial);
+
+  await pan(1000);
+  await expect.poll(async () => (await stars()).every((layer, i) =>
+    layer.covers && layer.position !== initial[i].position)).toBe(true);
   await graph.evaluate(el => {
     const cy = el._cyreg.cy;
     cy.zoom({ level: cy.zoom() / 2, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
   });
-  const [far, near] = (await stars()).size.split(",").map(parseFloat);
-  assert.ok(near < far && far < 640);
+  await expect.poll(async () => {
+    const [far, near] = await stars();
+    return near.covers && far.covers && near.size < far.size && far.size < 640;
+  }).toBe(true);
 });
 
 test("graph lighting follows selection, filters and reduced motion without moving nodes", async t => {

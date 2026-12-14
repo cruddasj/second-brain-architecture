@@ -181,8 +181,11 @@ export function useGraphRenderer({
       }
       cy.batch(() =>
         simulation?.bodies.forEach((body) => {
-          if (body.id !== draggedId && !body.fixed)
-            cy.getElementById(body.id).position({ x: body.x, y: body.y });
+          if (body.id === draggedId || body.fixed) return;
+          const node = cy.getElementById(body.id);
+          const current = node.position();
+          if (current.x !== body.x || current.y !== body.y)
+            node.position({ x: body.x, y: body.y });
         }),
       );
       if (
