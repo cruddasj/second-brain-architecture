@@ -437,7 +437,7 @@ test("two fingers rotate the mobile graph, preserve pinch zoom and save position
   assert.ok(await zoom() < restoredZoom);
 });
 
-test("stars drift independently of the graph and respect reduced motion", async t => {
+test("stars ease between zoom speeds without jumping and respect reduced motion", async t => {
   const { browser, origin } = await preview(t);
   const page = await browser.newPage({ reducedMotion: "reduce" });
   await page.goto(origin + "/settings/");
@@ -445,6 +445,8 @@ test("stars drift independently of the graph and respect reduced motion", async 
   await page.goto(origin + "/");
   const graph = page.locator(".cytoscape-graph");
   await expect(page.getByRole("button", { name: /^Alpha\./ })).toBeAttached();
+  const zoom = level => graph.evaluate((el, value) => { el._cyreg.cy.zoom(value); }, level);
+  await zoom(1);
   const layers = page.locator(".graph-stars");
   const transforms = () => layers.evaluateAll(items => items.map(item => getComputedStyle(item).transform));
   await expect(layers).toHaveCount(2);
@@ -475,12 +477,18 @@ test("stars drift independently of the graph and respect reduced motion", async 
   assert.ok(speeds[0] > 1.2 && speeds[0] < 1.3);
   assert.ok(speeds[1] > 3.1 && speeds[1] < 3.2);
 
+  const rates = () => layers.evaluateAll(items => items.map(item => item.getAnimations()[0].playbackRate));
   const paused = await transforms();
-  await graph.evaluate(el => {
-    const cy = el._cyreg.cy;
-    cy.panBy({ x: 1000, y: -250 });
-    cy.zoom(cy.zoom() / 2);
-  });
+  assert.deepEqual(await rates(), [1, 1]);
+  await zoom(0.25);
+  await expect.poll(rates).toEqual([1.48, 1.96]);
+  await graph.evaluate(el => { el._cyreg.cy.panBy({ x: 1000, y: -250 }); });
+  assert.deepEqual(await rates(), [1.48, 1.96]);
+  await zoom(1.5);
+  await expect.poll(async () => {
+    const [far, near] = await rates();
+    return near > 0 && near < far && far < 1;
+  }).toBe(true);
   assert.deepEqual(await transforms(), paused);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(transforms).toEqual(["none", "none"]);
