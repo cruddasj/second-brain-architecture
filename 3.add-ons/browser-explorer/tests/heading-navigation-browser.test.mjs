@@ -75,6 +75,7 @@ test("contents navigation selects short final sections and resumes tracking read
 
     await page.goto(origin + "/record/?file=long.md");
     const shell = page.locator(".record-shell");
+    await expect(shell).toHaveCSS("scrollbar-width", "none");
     const progress = page.locator(".reading-progress span");
     const progressWidth = () => progress.evaluate(el => el.getBoundingClientRect().width);
     if (width === 390) {

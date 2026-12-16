@@ -325,7 +325,8 @@ body:has(.brain-shell) { overflow: hidden; }
 .reader-state { padding: 34px; border: 1px dashed var(--line); border-radius: 18px; color: var(--muted); text-align: center; }
 .reader-state h3 { margin-top: 0; color: var(--text); }
 .error-state { border-color: var(--tertiary); }
-.record-shell { height: 100%; overflow: auto; }
+.record-shell { height: 100%; overflow: auto; scrollbar-width: none; }
+.record-shell::-webkit-scrollbar { display: none; }
 .record-back-top {
   position: sticky;
   bottom: 12px;
