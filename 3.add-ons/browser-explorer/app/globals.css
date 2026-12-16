@@ -290,6 +290,7 @@ body:has(.brain-shell) { overflow: hidden; }
 .reader-header > p { color: var(--muted); }
 .reader-search { display: grid; gap: 8px; margin-top: 26px; color: var(--secondary); font-size: 12px; font-weight: 700; }
 .reader-search input { width: min(100%, 640px); height: 46px; padding: 0 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.reader-search > i { display: none; }
 .reader-search input:focus { border-color: var(--primary); }
 .folder-tree ul { margin: 0; padding: 0; list-style: none; }
 .folder-node ul { margin-left: 13px; padding-left: 17px; border-left: 1px solid var(--line-soft); }
@@ -515,9 +516,14 @@ body:has(.brain-shell) { overflow: hidden; }
 }
 
 @media (max-width: 680px) {
-  .record-search { --record-search-offset: 130px; }
+  .record-search { --record-search-offset: 76px; }
+  .record-search[data-has-query="true"][data-search-expanded="true"] { --record-search-offset: 130px; }
   .record-search-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px; }
-  .record-search-input { grid-column: 1 / -1; }
+  .record-search[data-has-query="false"] .record-search-controls { display: none; }
+  .record-search[data-has-query="true"] .record-search-input { grid-column: 1 / -1; }
+  .record-search-bar .record-search-clear { width: 44px; }
+  .record-search-bar .record-search-toggle[aria-expanded="true"] { padding: 0 10px; }
+  .record-search-toggle[aria-expanded="true"] .search-label { display: none; }
   .record-search-status { flex: 1; min-width: 0; }
   .workspace-pane:has(.graph-workspace) { height: 100%; min-height: 0; overflow-y: auto; }
   .graph-controls { top: 12px; left: 12px; width: calc(100% - 80px); flex-direction: column; }
@@ -551,6 +557,20 @@ body:has(.brain-shell) { overflow: hidden; }
   .markdown-content :is(.state-metadata-wrap, .event-metadata-wrap) th { width: max(35%, 10em); }
   .markdown-table-wrap:has(th:nth-child(3)) :is(th, td) { min-width: 9rem; }
   .reader-workspace { padding: 28px 20px; }
+  .markdown-library { padding: 8px 8px 24px; scroll-padding-top: 72px; }
+  .markdown-library .reader-header { display: contents; }
+  .markdown-library .reader-header > p:not([role="status"]) { display: none; }
+  .markdown-library .reader-header h2 { margin: 0; font-size: 24px; }
+  .reader-search { position: sticky; top: 0; z-index: 1; margin: 12px 0 16px; }
+  .reader-search > i { display: block; position: absolute; left: 14px; top: 15px; font-size: 16px; color: var(--muted); pointer-events: none; }
+  .reader-search span { display: none; }
+  .reader-search input { min-width: 0; padding-left: 38px; box-shadow: 0 4px 12px var(--shadow); font-size: 16px; font-weight: 400; color: var(--text); }
+  .folder-node ul { margin-left: 5px; padding-left: 7px; }
+  /* Cap the indentation so deep folders still leave room for filenames. */
+  .folder-node .folder-node .folder-node .folder-node ul { margin-left: 0; padding-left: 0; border-left: 0; }
+  .folder-control { min-height: 44px; padding: 10px 6px; overflow-wrap: anywhere; }
+  .markdown-file-link { gap: 10px; padding: 8px; }
+  .markdown-file-link strong { overflow-wrap: anywhere; }
   .reader-workspace.connection-page { padding: 20px 12px; overflow-x: hidden; scroll-padding-block: 20px; }
   .connection-page .reader-header { margin-bottom: 24px; }
   .connection-page .reader-header h2 { font-size: 28px; }

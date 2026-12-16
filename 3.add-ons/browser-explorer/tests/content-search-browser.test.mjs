@@ -708,3 +708,53 @@ test("mobile graph keeps zoom visible and groups layout and selection actions", 
   await expect(arrange).toBeVisible();
   await expect(page.locator(".mobile-selection")).toBeHidden();
 });
+
+test("mobile reader keeps deep files usable and opens them in place offline", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(origin + "/settings/");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  const path = "guides/projects/planning/reference/notes/examples/quick start.md";
+  await seed(page, snapshot([
+    file(path, "# Quick start\n\nFirst example and second example."),
+    ...Array.from({ length: 24 }, (_, i) => file(`guide-${i}.md`, `# Guide ${i}`)),
+  ]));
+  await page.goto(origin + "/markdown/");
+  const library = page.locator(".markdown-library");
+  const search = page.getByRole("searchbox", { name: "Search Markdown files" });
+  await expect(page.locator(".folder-tree")).toBeVisible();
+  await library.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(search).toBeInViewport();
+  await search.fill("guide");
+  await expect(library).toHaveJSProperty("scrollTop", 0);
+  await search.fill("quick start");
+  const link = page.getByRole("link", { name: /Quick start/ });
+  await expect(link).toBeVisible();
+  assert.ok((await link.boundingBox()).width > 220);
+  assert.ok(await library.evaluate(el => el.scrollWidth <= el.clientWidth));
+
+  await page.context().setOffline(true);
+  await page.evaluate(() => { window.libraryDocument = document; });
+  await link.tap();
+  await expect(page.locator(".markdown-content h1")).toHaveText(/Quick start/);
+  assert.ok(await page.evaluate(() => window.libraryDocument === document));
+  assert.equal(new URL(page.url()).searchParams.get("file"), path);
+
+  const bar = page.locator(".record-search-bar");
+  const input = page.getByRole("searchbox", { name: "Search within this file" });
+  const next = page.getByRole("button", { name: "Next match" });
+  await expect(next).toBeHidden();
+  const idle = await bar.boundingBox();
+  assert.ok(idle.height < 70);
+  await input.fill("example");
+  await expect(page.locator(".record-search-status")).toHaveText("1 of 2 matches");
+  await next.tap();
+  await expect(page.locator(".record-search-status")).toHaveText("2 of 2 matches");
+  assert.ok(await bar.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await page.getByRole("button", { name: "Clear file search" }).tap();
+  await expect(next).toBeHidden();
+  assert.equal((await bar.boundingBox()).height, idle.height);
+  assert.deepEqual(errors, []);
+});

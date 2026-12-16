@@ -63,7 +63,7 @@ export default function RecordSearch({ markdown, resolveLink, resolveImage, chil
     setResult({ ...result, active });
   }
 
-  return <div className="record-search" data-search-expanded={expanded}>
+  return <div className="record-search" data-search-expanded={expanded} data-has-query={Boolean(query.trim())}>
     <style>{highlightStyles}</style>
     <div className="record-search-bar" role="search" aria-label="Search this Markdown file" ref={toolbar}>
       <div className="record-search-fields" id={fieldsId} hidden={!expanded}>
@@ -80,7 +80,10 @@ export default function RecordSearch({ markdown, resolveLink, resolveImage, chil
           <button type="button" aria-label="Next match" title="Next match (Enter)" disabled={!count} onClick={() => move(1)}><i className="fa-solid fa-chevron-down" aria-hidden="true" /></button>
         </div>
       </div>
-      <button type="button" className="record-search-toggle" aria-expanded={expanded} aria-controls={fieldsId} onClick={toggleSearch}><i className="fa-solid fa-magnifying-glass" aria-hidden="true" /><span>{expanded ? "Hide search" : "Show search"}</span></button>
+      <button type="button" className="record-search-toggle" aria-label={expanded ? "Hide search" : "Show search"} aria-expanded={expanded} aria-controls={fieldsId} onClick={toggleSearch}>
+        <i className={expanded ? "fa-solid fa-chevron-up" : "fa-solid fa-magnifying-glass"} aria-hidden="true" />
+        <span>{expanded ? "Hide" : "Show"}<span className="search-label"> search</span></span>
+      </button>
     </div>
     {children(<div ref={content}><MarkdownContent markdown={markdown} resolveLink={resolveLink} resolveImage={resolveImage} /></div>)}
   </div>;

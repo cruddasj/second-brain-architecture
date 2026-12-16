@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { basePath } from "../../offline/paths.mjs";
+import { useMemo, useRef, useState } from "react";
 import ApplicationShell from "../application-shell";
 import type { MarkdownFile } from "../brain-data";
 import { useBrain } from "../brain-provider";
@@ -28,7 +30,12 @@ export function buildFolderTree(files: MarkdownFile[]): Folder {
 
 
 function FileNode({ file }: { file: MarkdownFile }) {
-  return <li><a className="markdown-file-link" href={recordHref(file.path)}><i className="fa-regular fa-file-lines" aria-hidden="true" /><span><strong>{file.title}</strong><small>{file.path}</small></span></a></li>;
+  return <li>
+    <Link className="markdown-file-link" href={recordHref(file.path).slice(basePath.length)} prefetch={false}>
+      <i className="fa-regular fa-file-lines" aria-hidden="true" />
+      <span><strong>{file.title}</strong><small>{file.path}</small></span>
+    </Link>
+  </li>;
 }
 
 function FolderNode({ folder, searching }: { folder: Folder; searching: boolean }) {
@@ -41,15 +48,33 @@ function FolderNode({ folder, searching }: { folder: Folder; searching: boolean 
 
 export default function MarkdownPage() {
   const { data, loading, message, contentSearch } = useBrain();
+  const library = useRef<HTMLElement>(null);
   const files = data.markdown.files;
   const [query, setQuery] = useState("");
   const status = loading ? "loading" : message && !files.length ? "error" : "ready";
   const contentMatches = useContentMatches(query, contentSearch);
   const matches = useMemo(() => files.filter((file) => matchesMarkdownFile(file, query, contentMatches.paths)), [files, query, contentMatches.paths]);
   const tree = useMemo(() => buildFolderTree(matches), [matches]);
-  return <ApplicationShell><section className="reader-workspace" aria-labelledby="reader-title">
+  return <ApplicationShell><section ref={library} className="reader-workspace markdown-library" aria-labelledby="reader-title">
     <header className="reader-header"><p className="eyebrow">Repository library</p><h2 id="reader-title">Markdown reader</h2><p>Browse committed Markdown files without changing repository content.</p>
-      <label className="reader-search"><span>Search Markdown files</span><input type="search" enterKeyHint="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filename, title, path, or content" /></label>
+      <label className="reader-search">
+        <span>Search Markdown files</span>
+        <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+        <input
+          aria-label="Search Markdown files"
+          type="search"
+          enterKeyHint="search"
+          value={query}
+          onChange={event => {
+            setQuery(event.target.value);
+            // A new search from the sticky field should start at the first result.
+            if (library.current && window.matchMedia("(max-width: 680px)").matches) {
+              library.current.scrollTop = 0;
+            }
+          }}
+          placeholder="Filename, title, path, or content"
+        />
+      </label>
       {contentMatches.pending && <p role="status">{contentSearch.status === "indexing" ? "Indexing file content…" : "Searching file content…"}</p>}
     </header>
     {status === "loading" && <div className="reader-state" role="status">Loading Markdown files…</div>}
