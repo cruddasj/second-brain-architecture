@@ -75,25 +75,23 @@ test("contents navigation selects short final sections and resumes tracking read
 
     await page.goto(origin + "/record/?file=long.md");
     const shell = page.locator(".record-shell");
-    await expect(shell).toHaveCSS("scrollbar-width", "none");
-    const progress = page.locator(".reading-progress span");
-    const progressWidth = () => progress.evaluate(el => el.getBoundingClientRect().width);
+    await expect(shell).toHaveCSS("scrollbar-width", "auto");
+    await expect(page.locator(".reading-progress")).toHaveCount(0);
+    assert.equal(await shell.evaluate(el => el.getBoundingClientRect().right), width);
     if (width === 390) {
       const middle = page.getByRole("link", { name: "Middle", exact: true });
       await middle.tap();
+      await expect(page).toHaveURL(/#middle$/);
+      // Allow fragment navigation to record its landing position before scrolling again.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await expect(active).toHaveText("Middle");
       await expect(page.locator(".record-back-top")).toBeVisible();
-      await expect.poll(progressWidth).toBeGreaterThan(0);
-      const line = await progress.boundingBox();
-      const toolbar = await page.locator(".record-search-bar").boundingBox();
-      assert.equal(toolbar.y - line.y - line.height, 5);
       // Manual scrolling leaves the old fragment in the URL and touch hover in place.
       await shell.evaluate(el => { el.scrollTop = 0; });
       await expect(page.locator(".record-back-top")).toBeHidden();
       await expect(active).toHaveText("First");
       assert.equal(new URL(page.url()).hash, "#middle");
       await expect(middle).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect.poll(progressWidth).toBe(0);
     }
     await page.getByRole("link", { name: "Last", exact: true }).click();
     await expect(active).toHaveText("Last");
