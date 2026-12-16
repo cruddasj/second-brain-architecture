@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "../explorer-link";
 import { basePath } from "../../offline/paths.mjs";
 import { useMemo, useRef, useState } from "react";
 import ApplicationShell from "../application-shell";
@@ -87,7 +87,6 @@ export default function MarkdownPage() {
       </label>
       {contentMatches.pending && <p role="status">{contentSearch.status === "indexing" ? "Indexing file content…" : "Searching file content…"}</p>}
     </header>
-    {status === "loading" && <div className="reader-state" role="status">Loading Markdown files…</div>}
     {status === "error" && <div className="reader-state error-state" role="alert"><h3>Markdown index unavailable</h3><p>Rebuild the browser data, then refresh this page.</p></div>}
     {status === "ready" && !contentMatches.pending && matches.length === 0 && <div className="reader-state"><h3>No Markdown files found</h3><p>Try a different filename, title, path, or content.</p></div>}
     {status === "ready" && matches.length > 0 && <nav className="folder-tree" aria-label="Markdown files">

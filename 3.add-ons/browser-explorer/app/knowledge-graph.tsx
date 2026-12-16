@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./explorer-link";
 import { basePath } from "../offline/paths.mjs";
 import { recordHref } from "../offline/links.mjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -273,21 +273,14 @@ export default function KnowledgeGraph({
         <span>Associated Markdown files</span>
         {associatedFiles.length ? (
           associatedFiles.map((file) => (
-            <a
-              key={file.path}
-              href={recordHref(file.path)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {file.title}
-              <span>
-                {"View "}
-                <i
-                  className="fa-solid fa-arrow-up-right-from-square"
-                  aria-hidden="true"
-                />
-              </span>
-            </a>
+            <div className="detail-file" key={file.path}>
+              <Link href={recordHref(file.path).slice(basePath.length)} prefetch={false}>
+                {file.title}
+              </Link>
+              <a href={recordHref(file.path)} target="_blank" rel="noreferrer" aria-label={`Open ${file.title} in a new tab`}>
+                <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+              </a>
+            </div>
           ))
         ) : (
           <p>No Markdown files are associated with this node.</p>
@@ -457,11 +450,6 @@ export default function KnowledgeGraph({
                 </button>
               ))}
           </div>
-          {loading && (
-            <div className="graph-zero">
-              <strong>Mapping your records…</strong>
-            </div>
-          )}
           {!loading && contentMatches.pending && (
             <div className={visibleIds.size ? "sr-only" : "graph-zero"} role="status">
               <strong>{contentSearch.status === "indexing" ? "Indexing file content…" : "Searching file content…"}</strong>

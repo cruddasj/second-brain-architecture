@@ -167,7 +167,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .load-state p { color: var(--muted); }
 .detail-files { display: grid; gap: 7px; margin: 20px 0; }
 .detail-files a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 11px; text-decoration: none; }
-.detail-files a > span { flex: none; color: var(--primary); font-size: 10px; font-weight: 700; }
+.detail-file { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+.detail-file a:first-child { overflow-wrap: anywhere; }
+.detail-file a[target] { justify-content: center; color: var(--primary); }
 .detail-files a:hover { border-color: var(--primary); }
 
 .record-shell { width: 100%; margin: 0; padding: 4px 16px 64px; }
@@ -756,3 +758,35 @@ body:has(.brain-shell) { overflow: hidden; }
 @media (max-width: 800px) {
   .palette-setting { grid-template-columns: 1fr; }
 }
+
+.galaxy-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  background:
+    radial-gradient(1px 1px at 17% 31%, #eefaff, transparent) 0 0 / 83px 113px,
+    radial-gradient(1.5px 1.5px at 78% 68%, #b0beff, transparent) 0 0 / 149px 173px,
+    radial-gradient(1px 1px at 42% 87%, #acd6ff, transparent) 0 0 / 61px 71px,
+    radial-gradient(ellipse closest-side, #19234d, #060918 85%, #040610);
+}
+.galaxy-disc {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-28deg) scaleY(.68);
+  background: radial-gradient(circle, white, #c7ecff 1vmin, #5989ff88 6vmin, #844cef38 18vmin, transparent 44vmin);
+}
+.galaxy-disc > div {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  border-radius: 50%;
+}
+.galaxy-disc > div:first-child { opacity: .55; }
+@media (prefers-reduced-motion: no-preference) {
+  .galaxy-disc > div { animation: galaxy-turn 5s linear infinite; }
+  .galaxy-disc > div:first-child { animation-duration: 8s; }
+}
+@keyframes galaxy-turn { to { transform: rotate(1turn); } }

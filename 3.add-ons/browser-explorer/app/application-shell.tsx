@@ -1,7 +1,9 @@
 "use client";
 
+import GalaxyLoading from "./galaxy-loading";
+import { useBrain } from "./brain-provider";
 import { appPath } from "../offline/paths.mjs";
-import Link from "next/link";
+import Link from "./explorer-link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -22,6 +24,7 @@ function ExplorerVersion() {
 }
 
 export default function ApplicationShell({ children }: { children: ReactNode }) {
+  const { loading } = useBrain();
   const pathname = usePathname().replace(/\/$/, "") || "/";
   const [navigationOpen, setNavigationOpen] = useState(false);
   const destinations = [
@@ -29,7 +32,9 @@ export default function ApplicationShell({ children }: { children: ReactNode }) 
     { href: "/markdown", label: "Markdown reader", icon: "fa-book-open", short: "Reader", active: pathname === "/markdown" || pathname === "/record" },
     { href: "/settings", label: "Settings", icon: "fa-gear", short: "Settings", active: pathname === "/settings" },
   ];
-  return <main className={`brain-shell ${navigationOpen ? "navigation-expanded" : "navigation-collapsed"}`}>
+  return <>
+    {loading && <GalaxyLoading />}
+    <main inert={loading} className={`brain-shell ${navigationOpen ? "navigation-expanded" : "navigation-collapsed"}`}>
     <aside className="navigation-panel" aria-label="Application navigation">
       <div className="navigation-header">
         <button className="panel-toggle navigation-toggle" type="button" onClick={() => setNavigationOpen((open) => !open)} aria-label={navigationOpen ? "Collapse navigation panel" : "Expand navigation panel"} aria-expanded={navigationOpen}>
@@ -56,5 +61,6 @@ export default function ApplicationShell({ children }: { children: ReactNode }) 
       </div>
     </aside>
     <div className="workspace-pane">{children}</div>
-  </main>;
+  </main>
+  </>;
 }
