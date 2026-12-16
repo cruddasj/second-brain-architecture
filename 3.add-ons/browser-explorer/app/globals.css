@@ -222,7 +222,20 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .markdown-content h1, .markdown-content h2, .markdown-content h3, .markdown-content h4, .markdown-content h5, .markdown-content h6 { color: var(--text); font-weight: 500; line-height: 1.25; letter-spacing: -.02em; }
 .heading-permalink { margin-left: .55em; color: var(--primary) !important; font-size: .65em; opacity: 0; text-decoration: none; }
 .markdown-content :is(h1, h2, h3, h4, h5, h6):hover .heading-permalink, .heading-permalink:focus-visible { opacity: 1; }
-.markdown-content h1 { margin: 0 0 32px; font-size: clamp(34px, 6vw, 52px); }
+.markdown-content h1 { position: relative; margin: 0 0 32px; font-size: clamp(34px, 6vw, 52px); text-wrap: balance; }
+/* A small star and fading trail fit inside the existing title margin. */
+.markdown-content h1::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -20px;
+  height: 12px;
+  background:
+    radial-gradient(circle at 6px 6px, var(--primary) 2px, transparent 3px),
+    radial-gradient(6px 1px at 6px 6px, var(--primary), transparent),
+    radial-gradient(1px 6px at 6px 6px, var(--primary), transparent),
+    radial-gradient(circle at 20px 6px, var(--primary) 1px, transparent 2px),
+    linear-gradient(90deg, var(--line), transparent) 30px center / min(60%, 220px) 1px no-repeat;
+}
 .markdown-content h2 { margin: 48px 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); font-size: 28px; }
 .markdown-content h3 { margin: 34px 0 12px; font-size: 22px; }
 .markdown-content h4, .markdown-content h5, .markdown-content h6 { margin: 28px 0 10px; font-size: 18px; }
@@ -312,13 +325,17 @@ body:has(.brain-shell) { overflow: hidden; }
 .reader-search input:focus { border-color: var(--primary); }
 .folder-tree ul { margin: 0; padding: 0; list-style: none; }
 .folder-node ul { margin-left: 13px; padding-left: 17px; border-left: 1px solid var(--line-soft); }
-.folder-control { padding: 8px 10px; border-radius: 10px; color: var(--secondary); cursor: pointer; font-weight: 700; }
+.folder-control { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 12px; align-items: center; gap: 10px; overflow-wrap: anywhere; padding: 8px 10px; border-radius: 10px; color: var(--secondary); cursor: pointer; font-weight: 700; }
 .folder-toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 8px; border-bottom: 1px solid var(--line-soft); font-size: 13px; color: var(--muted); }
 .folder-toolbar span { margin-right: auto; }
 .folder-toolbar button { min-height: 44px; padding: 0 8px; cursor: pointer; color: var(--primary); font-weight: 600; }
-.folder-count { display: inline-block; margin-left: 6px; min-width: 22px; padding: 2px 6px; border-radius: 12px; background: var(--surface-2); color: var(--muted); text-align: center; font-size: 12px; font-weight: 500; }
+.folder-count { font-variant-numeric: tabular-nums; min-width: 22px; padding: 2px 6px; border-radius: 12px; background: var(--surface-2); color: var(--muted); text-align: center; font-size: 12px; font-weight: 500; }
 .folder-control:hover { background: var(--surface-3); }
-.folder-control::marker { color: var(--primary); }
+.folder-control::-webkit-details-marker { display: none; }
+.folder-control > i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--surface-3); color: var(--primary); font-size: 14px; }
+.folder-control::after { content: ""; width: 8px; height: 8px; border: solid var(--primary); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+details[open] > .folder-control::after { transform: rotate(135deg); }
+details[open] > .folder-control > i { color: var(--on-primary-container); background: var(--primary-container); }
 .markdown-file-link { display: flex; align-items: center; gap: 12px; margin: 3px 0; padding: 10px 12px; border: 1px solid transparent; border-radius: 12px; color: var(--text); text-decoration: none; }
 .markdown-file-link:hover { border-color: var(--primary); background: var(--surface-2); }
 .markdown-file-link > i { color: var(--primary); }
@@ -375,8 +392,9 @@ body:has(.brain-shell) { overflow: hidden; }
 
 /* Opaque toolbars and quiet separators replace raised, glass-like chrome. */
 .graph-controls, .graph-actions, .graph-legend {
-  border-radius: 8px;
-  background: var(--surface-2);
+  border-radius: 12px;
+  border-color: var(--line-soft);
+  background: linear-gradient(155deg, var(--surface-6), var(--surface-2) 65%);
   box-shadow: none;
   backdrop-filter: none;
 }
@@ -611,7 +629,7 @@ body:has(.brain-shell) { overflow: hidden; }
   .folder-node ul { margin-left: 5px; padding-left: 7px; }
   /* Cap the indentation so deep folders still leave room for filenames. */
   .folder-node .folder-node .folder-node .folder-node ul { margin-left: 0; padding-left: 0; border-left: 0; }
-  .folder-control { min-height: 44px; padding: 10px 6px; overflow-wrap: anywhere; }
+  .folder-control { min-height: 44px; padding: 8px 6px; gap: 8px; }
   .markdown-file-link { gap: 10px; padding: 8px; }
   .markdown-file-link strong { overflow-wrap: anywhere; }
   .reader-workspace.connection-page { padding: 20px 12px; overflow-x: hidden; scroll-padding-block: 20px; }
