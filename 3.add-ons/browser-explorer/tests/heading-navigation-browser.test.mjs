@@ -90,6 +90,9 @@ test("contents navigation selects short final sections and resumes tracking read
       await shell.evaluate(el => { el.scrollTop = 0; });
       await expect(page.locator(".record-back-top")).toBeHidden();
       await expect(active).toHaveText("First");
+      await expect(active).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(active).toHaveCSS("border-left-color", "rgba(0, 0, 0, 0)");
+      await expect(active).toHaveCSS("font-weight", "600");
       assert.equal(new URL(page.url()).hash, "#middle");
       await expect(middle).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     }

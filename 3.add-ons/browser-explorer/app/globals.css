@@ -183,7 +183,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   .record-toc a:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--on-primary-container); }
   [data-background="Light"] .record-toc a:hover { color: var(--text); }
 }
-.record-toc a[aria-current="location"] { border-left-color: var(--primary); color: var(--primary); font-weight: 700; }
+@media (min-width: 821px) {
+  .record-toc a[aria-current="location"] { border-left-color: var(--primary); color: var(--primary); font-weight: 700; }
+}
 .record-toc a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .markdown-content a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .record-context { margin: 0 0 6px; text-align: left; }
@@ -593,7 +595,6 @@ body:has(.brain-shell) { overflow: hidden; }
   .toc-toggle:focus-visible { outline-offset: -3px; border-radius: 10px; }
   .record-toc ol { margin: 0 0 10px; }
   .record-toc a { display: flex; align-items: center; min-height: 44px; font-size: 14px; overflow-wrap: anywhere; }
-  .record-toc a[aria-current="location"] { background: color-mix(in srgb, var(--primary) 10%, transparent); }
   .markdown-content :is(.state-metadata-wrap, .event-metadata-wrap) th { width: max(35%, 10em); }
   .markdown-table-wrap:has(th:nth-child(3)) :is(th, td) { min-width: 9rem; }
   .reader-workspace { padding: 28px 20px; }
