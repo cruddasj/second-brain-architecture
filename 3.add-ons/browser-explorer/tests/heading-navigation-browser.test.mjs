@@ -84,6 +84,9 @@ test("contents navigation selects short final sections and resumes tracking read
       await expect(active).toHaveText("Middle");
       await expect(page.locator(".record-back-top")).toBeVisible();
       await expect.poll(progressWidth).toBeGreaterThan(0);
+      const line = await progress.boundingBox();
+      const toolbar = await page.locator(".record-search-bar").boundingBox();
+      assert.equal(toolbar.y - line.y - line.height, 5);
       // Manual scrolling leaves the old fragment in the URL and touch hover in place.
       await shell.evaluate(el => { el.scrollTop = 0; });
       await expect(page.locator(".record-back-top")).toBeHidden();
