@@ -7,7 +7,7 @@ export const ringGap = 5;
 // Bake a stable, high-resolution star field once per mount, outside the animation loop.
 const tileSize = 640;
 
-function starTile(near: boolean) {
+export function starTile(near: boolean) {
   const tile = document.createElement("canvas");
   tile.width = tile.height = tileSize * 2;
   const ctx = tile.getContext("2d")!;

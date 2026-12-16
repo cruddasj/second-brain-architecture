@@ -32,17 +32,20 @@ test("contents navigation selects short final sections and resumes tracking read
   }
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
-  const startup = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 760 } });
-  await startup.goto(origin + "/");
-  await expect(startup.locator(".galaxy-loading")).toBeInViewport();
-  await expect(startup.locator(".galaxy-disc > div").first()).toHaveCSS("animation-name", "galaxy-turn");
-  await startup.emulateMedia({ reducedMotion: "reduce" });
-  await expect(startup.locator(".galaxy-disc > div").first()).toHaveCSS("animation-name", "none");
+  const startup = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 390, height: 760 } });
+  // Hold local restoration open without delaying the script download.
+  await startup.addInitScript(() => { indexedDB.open = () => ({}); });
+  await startup.goto(origin + "/settings/");
+  const screen = startup.locator(".loading-screen");
+  await expect(screen).toBeHidden();
+  await expect(screen).toBeVisible();
+  await expect(screen.locator(".graph-stars").first()).toHaveCSS("animation-name", "none");
+  await expect(screen).toHaveCSS("transition-duration", "0s");
   await startup.close();
 
   const slow = await browser.newPage({ hasTouch: true, serviceWorkers: "block", viewport: { width: 390, height: 760 } });
   await slow.goto(origin + "/settings/");
-  await expect(slow.locator(".galaxy-loading")).toHaveCount(0);
+  await expect(slow.locator(".loading-screen")).toBeHidden();
   await seed(slow, [{ path: "2.core/knowledge/guide.md", sha: "guide", content: "# Guide\n\n## First section\n\nExample" }]);
   await slow.goto(origin + "/");
   await slow.locator(".graph-keyboard-nodes button").first().press("Enter", { timeout: 5000 });
@@ -53,13 +56,26 @@ test("contents navigation selects short final sections and resumes tracking read
     await route.continue();
   });
   try {
+    const overlay = slow.locator(".loading-screen");
+    await overlay.evaluate(el => {
+      window.fades = [];
+      el.addEventListener("transitionrun", event => {
+        if (event.propertyName === "opacity") window.fades.push(event.propertyName);
+      });
+    });
+    const start = await slow.evaluate(() => performance.now());
     await slow.locator("dialog .detail-file a").first().tap();
-    await expect(slow.locator(".galaxy-loading")).toBeInViewport();
+    await expect(overlay).toBeHidden();
+    await expect(overlay).toBeInViewport();
+    assert.ok(await slow.evaluate(() => performance.now()) - start >= 2000);
+    await expect(overlay).toHaveCSS("opacity", "1");
+    await expect(overlay.locator(".graph-stars").first()).toHaveCSS("animation-name", "star-drift");
   } finally {
     gate.resolve();
   }
   await expect(slow.locator(".markdown-content")).toBeVisible();
-  await expect(slow.locator(".galaxy-loading")).toHaveCount(0);
+  await expect(slow.locator(".loading-screen")).toBeHidden();
+  assert.equal(await slow.evaluate(() => window.fades.length), 2, "Fade in and out across the route change");
   await slow.close();
 
   const page = await browser.newPage({ hasTouch: true });
