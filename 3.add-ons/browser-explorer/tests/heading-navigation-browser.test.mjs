@@ -74,6 +74,23 @@ test("contents navigation selects short final sections and resumes tracking read
     await expect(active).toHaveText("Records");
 
     await page.goto(origin + "/record/?file=long.md");
+    const shell = page.locator(".record-shell");
+    const progress = page.locator(".reading-progress span");
+    const progressWidth = () => progress.evaluate(el => el.getBoundingClientRect().width);
+    if (width === 390) {
+      const middle = page.getByRole("link", { name: "Middle", exact: true });
+      await middle.tap();
+      await expect(active).toHaveText("Middle");
+      await expect(page.locator(".record-back-top")).toBeVisible();
+      await expect.poll(progressWidth).toBeGreaterThan(0);
+      // Manual scrolling leaves the old fragment in the URL and touch hover in place.
+      await shell.evaluate(el => { el.scrollTop = 0; });
+      await expect(page.locator(".record-back-top")).toBeHidden();
+      await expect(active).toHaveText("First");
+      assert.equal(new URL(page.url()).hash, "#middle");
+      await expect(middle).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect.poll(progressWidth).toBe(0);
+    }
     await page.getByRole("link", { name: "Last", exact: true }).click();
     await expect(active).toHaveText("Last");
     await page.waitForTimeout(100);

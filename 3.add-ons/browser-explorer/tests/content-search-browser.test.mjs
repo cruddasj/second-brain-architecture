@@ -802,3 +802,75 @@ test("phone navigation keeps the app running with a long legend and node details
   await expect(node).toBeAttached();
   assert.deepEqual(errors, []);
 });
+
+test("graph search centres matches and clears empty filters without moving nodes", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true });
+  await page.goto(origin + "/settings/");
+  await seed(page, snapshot([
+    file("2.core/knowledge/one.md", "# Project Alpha"),
+    file("2.core/knowledge/two.md", "# Project Beta"),
+    file("2.core/knowledge/other/three.md", "# Third"),
+  ]));
+  await page.evaluate(scope => localStorage.setItem(`second-brain-graph-positions-v1:${scope}`, JSON.stringify({
+    "2.core/knowledge/one": { x: 100, y: 100 },
+    "2.core/knowledge/two": { x: 900, y: 600 },
+  })), storageScope);
+  await page.goto(origin + "/");
+  const graph = page.locator(".cytoscape-graph");
+  const search = page.getByLabel("Search all records");
+  const status = page.locator(".graph-matches span");
+  const positions = () => graph.evaluate(el => el._cyreg.cy.nodes().map(node => node.position()));
+  await expect(page.locator(".graph-keyboard-nodes button")).toHaveCount(5);
+  const before = await positions();
+  await search.fill("project");
+  await expect(status).toHaveText("2 matches");
+  await search.press("Enter");
+  await expect(status).toHaveText("1 of 2");
+  await page.getByRole("button", { name: "Previous graph match" }).tap();
+  await expect(status).toHaveText("2 of 2");
+  assert.ok(await graph.evaluate(el => {
+    const cy = el._cyreg.cy;
+    const point = cy.nodes(".selected").first().renderedPosition();
+    return Math.abs(point.x - cy.width() / 2) < 1 && Math.abs(point.y - cy.height() / 2) < 1;
+  }));
+  await page.getByRole("button", { name: "Next graph match" }).tap();
+  await expect(status).toHaveText("1 of 2");
+  assert.deepEqual(await positions(), before);
+
+  await page.setViewportSize({ width: 720, height: 740 });
+  assert.ok((await search.boundingBox()).width > 120);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const filter = page.getByLabel("Filter by collection");
+  await filter.selectOption("other");
+  await page.getByRole("button", { name: "Clear filters" }).tap();
+  await expect(search).toHaveValue("");
+  await expect(filter).toHaveValue("all");
+  await expect(page.locator(".graph-keyboard-nodes button")).toHaveCount(5);
+});
+
+test("reader counts nested files, expands folders and copies a disclosed path", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
+  await page.goto(origin + "/settings/");
+  const path = "guides/projects/planning/example document.md";
+  await seed(page, snapshot([file(path, "# Example document"), file("guides/second.md", "# Second")]));
+  await page.goto(origin + "/markdown/");
+  const link = page.getByRole("link", { name: /Example document/ });
+  await expect(page.locator(".folder-count").first()).toHaveText("2 files");
+  await page.getByRole("button", { name: "Expand all" }).tap();
+  await expect(link).toBeVisible();
+  await page.getByRole("button", { name: "Collapse all" }).tap();
+  await expect(page.locator(".folder-node details[open]")).toHaveCount(0);
+  await page.getByLabel("Search Markdown files").fill("example");
+  await expect(page.locator(".folder-count").first()).toHaveText("1 file");
+  await link.tap();
+  await page.locator(".record-path").tap();
+  await expect(page.locator(".record-path span")).toHaveText(path);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.copiedPath = text; } } });
+  });
+  await page.getByRole("button", { name: "Copy path" }).tap();
+  await expect(page.locator(".record-context [role=status]")).toHaveText("Copied");
+  assert.equal(await page.evaluate(() => window.copiedPath), path);
+});

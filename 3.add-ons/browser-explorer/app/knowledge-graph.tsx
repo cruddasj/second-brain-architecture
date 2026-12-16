@@ -46,6 +46,7 @@ export default function KnowledgeGraph({
   }, [toolsOpen]);
 
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectionVersion, setSelectionVersion] = useState(0);
@@ -155,6 +156,32 @@ export default function KnowledgeGraph({
       keyboardFocusId,
       selectNode,
     });
+
+  const matches = useMemo(() => term ? [...interactiveIds] : [], [term, interactiveIds]);
+  const matchIndex = selectedId ? matches.indexOf(selectedId) : -1;
+
+  function jumpToMatch(direction: 1 | -1) {
+    const cy = cyRef.current;
+    if (!cy || !matches.length) return;
+    const index = matchIndex < 0
+      ? (direction === 1 ? 0 : matches.length - 1)
+      : (matchIndex + direction + matches.length) % matches.length;
+    const id = matches[index];
+    const node = cy.getElementById(id);
+    if (!node.length) return;
+    selectNode(id);
+    // Bring a distant match into view without changing its saved position.
+    const zoom = Math.max(cy.zoom(), 0.85);
+    const { x, y } = node.position();
+    cy.viewport({ zoom, pan: { x: cy.width() / 2 - x * zoom, y: cy.height() / 2 - y * zoom } });
+  }
+
+  function clearFilters() {
+    setQuery("");
+    setCollection("all");
+    setLocalOnly(false);
+    searchInput.current?.focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 680px)");
@@ -292,7 +319,15 @@ export default function KnowledgeGraph({
               <span className="sr-only">Search all records</span>
               <i className="graph-search-icon fa-solid fa-magnifying-glass" aria-hidden="true" />
               <input
+                ref={searchInput}
                 enterKeyHint="search"
+                onKeyDown={event => {
+                  if (event.nativeEvent.isComposing) return;
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    jumpToMatch(event.shiftKey ? -1 : 1);
+                  } else if (event.key === "Escape") setQuery("");
+                }}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Title, path, or content"
@@ -309,6 +344,21 @@ export default function KnowledgeGraph({
                 </button>
               )}
             </label>
+            {matches.length > 0 && (
+              <div className="graph-matches">
+                <span role="status">
+                  {matchIndex < 0
+                    ? `${matches.length} ${matches.length === 1 ? "match" : "matches"}`
+                    : `${matchIndex + 1} of ${matches.length}`}
+                </span>
+                <button type="button" aria-label="Previous graph match" title="Previous match (Shift+Enter)" onClick={() => jumpToMatch(-1)}>
+                  <i className="fa-solid fa-chevron-up" aria-hidden="true" />
+                </button>
+                <button type="button" aria-label="Next graph match" title="Next match (Enter)" onClick={() => jumpToMatch(1)}>
+                  <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
           <div
             className="graph-actions"
@@ -367,7 +417,7 @@ export default function KnowledgeGraph({
             ref={containerRef}
             className="cytoscape-graph"
             role="img"
-            aria-label={`Knowledge graph with ${visibleIds.size} visible nodes`}
+            aria-label={`Knowledge graph with ${interactiveIds.size} visible nodes`}
           />
           <div
             className="graph-keyboard-nodes"
@@ -417,10 +467,12 @@ export default function KnowledgeGraph({
               <strong>{contentSearch.status === "indexing" ? "Indexing file content…" : "Searching file content…"}</strong>
             </div>
           )}
-          {!loading && !contentMatches.pending && !visibleIds.size && (
+          {!loading && !contentMatches.pending && !interactiveIds.size && (
             <div className="graph-zero">
               <strong>No matching records</strong>
-              <span>Try a different search or collection.</span>
+              {(term || collection !== "all" || localOnly) && (
+                <button type="button" onClick={clearFilters}>Clear filters</button>
+              )}
             </div>
           )}
           <div className="graph-legend">
