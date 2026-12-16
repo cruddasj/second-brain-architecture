@@ -539,14 +539,17 @@ test("static record shell does not expose local files or filesystem paths", asyn
     assert.equal((await fetch(origin + file)).status, 404);
 });
 
-test("knowledge graph retains its dark radial canvas", async () => {
+test("knowledge graph uses a circular glow in both background modes", async () => {
   const css = await readFile(
     new URL("../app/globals.css", import.meta.url),
     "utf8",
   );
   const stage = css.match(/\.graph-stage \{[^}]+\}/)?.[0] || "";
   assert.match(stage, /--graph-canvas: var\(--canvas\)/);
-  assert.match(stage, /radial-gradient/);
+  const light = css.match(/\[data-background="Light"\] \.graph-stage \{[^}]+\}/)?.[0] || "";
+  for (const rule of [stage, light]) {
+    assert.match(rule, /radial-gradient\(circle closest-side at center,/);
+  }
   assert.match(css, /\.cytoscape-graph/);
 });
 
