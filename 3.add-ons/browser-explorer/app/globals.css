@@ -72,7 +72,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .graph-workspace, .load-state { max-width: 1500px; margin: auto; overflow: hidden; border: 1px solid var(--line-soft); border-radius: 28px; background: var(--surface-1); box-shadow: 0 8px 24px var(--shadow); }
 .graph-stage-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 315px; min-height: 680px; }
 .graph-stage { --graph-canvas: var(--canvas); --graph-neutral: #f4f1ef; --graph-edge: #9da4a7; min-width: 0; min-height: 0; position: relative; overflow: hidden; background:
-  radial-gradient(ellipse at center, color-mix(in srgb, var(--primary-container) 26%, var(--graph-canvas)), var(--graph-canvas) 120%);
+  radial-gradient(circle closest-side at center, color-mix(in srgb, var(--primary-container) 26%, var(--graph-canvas)), var(--graph-canvas) 120%);
 }
 .graph-stars {
   position: absolute;
@@ -194,10 +194,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .record-context[open] .record-path i { transform: rotate(180deg); }
 .record-context button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--primary); font-size: 14px; cursor: pointer; }
 .record-context [role="status"] { font-size: 13px; margin-left: 10px; }
-.reading-progress { position: sticky; top: 0; height: 0; z-index: 5; pointer-events: none; }
+.reading-progress { position: sticky; top: 0; height: 8px; background: var(--canvas); z-index: 5; pointer-events: none; }
 .reading-progress span { display: block; height: 3px; background: var(--primary); transform-origin: left; transform: scaleX(0); }
 .record-search { --record-search-offset: 86px; }
-.record-search-bar { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; margin-bottom: 28px; padding: 12px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); box-shadow: 0 4px 12px var(--shadow); }
+.record-search-bar { position: sticky; top: 8px; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; margin-bottom: 28px; padding: 12px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); box-shadow: 0 4px 12px var(--shadow); }
 .record-search-fields { display: contents; }
 .record-search-bar [hidden] { display: none; }
 .record-search[data-search-expanded="false"] { --record-search-offset: 60px; }
@@ -325,7 +325,8 @@ body:has(.brain-shell) { overflow: hidden; }
 .reader-state { padding: 34px; border: 1px dashed var(--line); border-radius: 18px; color: var(--muted); text-align: center; }
 .reader-state h3 { margin-top: 0; color: var(--text); }
 .error-state { border-color: var(--tertiary); }
-.record-shell { height: 100%; overflow: auto; }
+.record-shell { height: 100%; overflow: auto; scrollbar-width: none; }
+.record-shell::-webkit-scrollbar { display: none; }
 .record-back-top {
   position: sticky;
   bottom: 12px;
@@ -734,7 +735,7 @@ body:has(.brain-shell) { overflow: hidden; }
 [data-background="Light"] .graph-stars { opacity: .48; }
 [data-background="Light"] .graph-stage {
   --graph-neutral: #586984;
-  background: radial-gradient(ellipse at center, #fdfefe, #f7f9fc 120%);
+  background: radial-gradient(circle closest-side at center, #fdfefe, #f7f9fc 120%);
 }
 [data-background="Light"] :is(.graph-controls, .graph-actions, .graph-legend) {
   border-color: var(--line-soft);
