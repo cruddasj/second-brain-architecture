@@ -100,6 +100,7 @@ test("contents navigation selects short final sections and resumes tracking read
       const bounds = await top.boundingBox();
       assert.equal(bounds.width, 44);
       assert.equal(bounds.height, 44);
+      await expect(top).toHaveCSS("border-radius", "8px");
     }
     await top.click();
     await expect(page.locator(".record-shell")).toHaveJSProperty("scrollTop", 0);
