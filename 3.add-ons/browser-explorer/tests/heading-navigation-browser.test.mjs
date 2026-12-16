@@ -42,6 +42,20 @@ test("contents navigation selects short final sections and resumes tracking read
     await page.setViewportSize({ width, height: 700 });
     await page.goto(origin + "/record/?file=short.md");
     const records = page.getByRole("link", { name: "Records", exact: true });
+    const toggle = page.getByRole("button", { name: "On this page" });
+    if (width === 390) {
+      await toggle.tap();
+      await expect(records).toBeHidden();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await page.setViewportSize({ width: 1440, height: 700 });
+      await expect(records).toBeVisible();
+      await page.setViewportSize({ width, height: 700 });
+      await toggle.tap();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      assert.ok((await records.boundingBox()).height >= 44);
+    } else {
+      await expect(toggle).toBeHidden();
+    }
     await records.click();
     await expect(active).toHaveText("Records");
     await expect.poll(() => page.evaluate(() => location.hash)).toBe("#records");
@@ -65,6 +79,11 @@ test("contents navigation selects short final sections and resumes tracking read
     await page.waitForTimeout(100);
     const top = page.getByRole("button", { name: "Back to top" });
     await expect(top).toBeInViewport();
+    if (width === 390) {
+      const bounds = await top.boundingBox();
+      assert.equal(bounds.width, 44);
+      assert.equal(bounds.height, 44);
+    }
     await top.click();
     await expect(page.locator(".record-shell")).toHaveJSProperty("scrollTop", 0);
     await expect(top).toBeHidden();

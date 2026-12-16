@@ -45,14 +45,11 @@ export default function ApplicationShell({ children }: { children: ReactNode }) 
       <div className="navigation-content">
         <nav className="application-menu" aria-label="Explorer destinations">
           {destinations.map((item) => {
-            // Keep the loaded snapshot and search worker alive when opening the reader.
-            const reader = item.href === "/markdown";
-            const Destination = reader ? Link : "a";
             const route = item.href === "/" ? "/" : item.href + "/";
-            return <Destination key={item.href} href={reader ? route : appPath(route)} aria-current={item.active ? "page" : undefined} aria-label={item.label} title={item.label}>
+            return <Link key={item.href} href={route} aria-current={item.active ? "page" : undefined} aria-label={item.label} title={item.label}>
               <span className="navigation-icon" aria-hidden="true"><i className={`fa-solid ${item.icon}`} /></span><span className="navigation-label">{item.label}</span>
               <span className="navigation-short">{item.short}</span>
-            </Destination>;
+            </Link>;
           })}
         </nav>
         <ExplorerVersion />
