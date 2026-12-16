@@ -166,7 +166,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .load-state { padding: 48px; }
 .load-state p { color: var(--muted); }
 .detail-files { display: grid; gap: 7px; margin: 20px 0; }
-.detail-files a { display: flex; align-items: center; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 11px; text-decoration: none; }
+.detail-files a { display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 11px; text-decoration: none; }
+.detail-files a > i { flex: none; color: var(--primary); }
 .detail-files a:hover { border-color: var(--primary); }
 
 .record-shell { width: 100%; margin: 0; padding: 4px 16px 64px; }
