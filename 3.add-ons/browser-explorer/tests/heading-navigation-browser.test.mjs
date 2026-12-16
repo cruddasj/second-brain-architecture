@@ -48,8 +48,18 @@ test("contents navigation selects short final sections and resumes tracking read
   await expect(slow.locator(".loading-screen")).toBeHidden();
   await seed(slow, [{ path: "2.core/knowledge/guide.md", sha: "guide", content: "# Guide\n\n## First section\n\nExample" }]);
   await slow.goto(origin + "/");
-  await slow.locator(".graph-keyboard-nodes button").first().press("Enter", { timeout: 5000 });
+  await slow.getByRole("button", { name: /^Guide\./ }).press("Enter", { timeout: 5000 });
   await slow.getByRole("button", { name: "Node information", exact: true }).tap();
+  const fileLink = slow.locator("dialog .detail-files a");
+  await expect(fileLink).toHaveCount(1);
+  await expect(fileLink).toHaveAccessibleName(/opens in a new tab/);
+  const opened = slow.waitForEvent("popup", { timeout: 5000 });
+  await fileLink.locator(".fa-arrow-up-right-from-square").tap();
+  const reader = await opened;
+  await expect(reader.locator(".markdown-content h1")).toContainText("Guide");
+  await reader.close();
+  await expect(slow.getByRole("dialog")).toBeVisible();
+
   const gate = Promise.withResolvers();
   await slow.route("**/record/**", async route => {
     await gate.promise;
@@ -64,10 +74,7 @@ test("contents navigation selects short final sections and resumes tracking read
       });
     });
     const start = await slow.evaluate(() => performance.now());
-    const fileLink = slow.locator("dialog .detail-files a");
-    await expect(fileLink).toHaveCount(1);
-    await expect(fileLink).not.toHaveAttribute("target", "_blank");
-    await fileLink.tap();
+    await slow.getByRole("dialog").getByRole("link", { name: "First section", exact: true }).tap();
     await expect(overlay).toBeHidden();
     await expect(overlay).toBeInViewport();
     assert.ok(await slow.evaluate(() => performance.now()) - start >= 2000);
