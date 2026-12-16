@@ -153,8 +153,15 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
   await expect(status).toHaveText("Search this file");
   await expect.poll(() => page.evaluate(() => CSS.highlights.get("record-search-matches")?.size || 0)).toBe(0);
   assert.equal(await page.locator(".markdown-content").innerHTML(), originalHTML);
-  await page.getByRole("button", { name: "On this page" }).click();
-  await page.getByRole("link", { name: "Last section", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const contents = page.getByRole("button", { name: "On this page", exact: true });
+  const lastSection = page.getByRole("link", { name: "Last section", exact: true });
+  await expect(contents).toHaveAttribute("aria-expanded", "false");
+  await expect(lastSection).toBeHidden();
+  await contents.click();
+  await expect(contents).toHaveAttribute("aria-expanded", "true");
+  await expect(lastSection).toBeVisible();
+  await lastSection.click();
   const headingVisible = await page.evaluate(() => document.querySelector("#last-section").getBoundingClientRect().top >= document.querySelector(".record-search-bar").getBoundingClientRect().bottom);
   assert.ok(headingVisible, "Fragment navigation keeps the heading below the sticky search bar");
   await input.fill("dog");
