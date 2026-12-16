@@ -453,7 +453,7 @@ test("stars ease between zoom speeds without jumping and respect reduced motion"
   await expect(page.getByRole("button", { name: /^Alpha\./ })).toBeAttached();
   const zoom = level => graph.evaluate((el, value) => { el._cyreg.cy.zoom(value); }, level);
   await zoom(1);
-  const layers = page.locator(".graph-stars");
+  const layers = page.locator(".graph-workspace .graph-stars");
   const transforms = () => layers.evaluateAll(items => items.map(item => getComputedStyle(item).transform));
   await expect(layers).toHaveCount(2);
   assert.deepEqual(await transforms(), ["none", "none"]);

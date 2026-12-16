@@ -1,5 +1,6 @@
 "use client";
 
+import LoadingScreen from "./loading-screen";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { storageScope } from "../offline/paths.mjs";
 import { downloadSnapshot } from "repository-adapter";
@@ -177,7 +178,7 @@ export default function BrainProvider({ children }: { children: ReactNode }) {
 
   return (
     <BrainContext.Provider value={{ ...state, data, loading, busy, message, contentSearch, sync, manageToken, disconnect }}>
-      {children}
+      <LoadingScreen loading={loading}>{children}</LoadingScreen>
     </BrainContext.Provider>
   );
 }
