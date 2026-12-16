@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Heading } from "./markdown-content";
 
 export default function TableOfContents({ headings }: { headings: Heading[] }) {
+  const [expanded, setExpanded] = useState(true);
   const [activeId, setActiveId] = useState(headings[0]?.id || "");
   const panel = useRef<HTMLElement>(null);
   const navigation = useRef<{ id: string; scrollTop: number | null } | null>(null);
@@ -64,7 +65,17 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
 
   return <aside ref={panel} className="record-toc" aria-labelledby="record-toc-title">
     <h2 id="record-toc-title">On this page</h2>
-    <nav aria-label="Table of contents"><ol>{headings.map((heading) =>
+    <button
+      type="button"
+      className="toc-toggle"
+      aria-labelledby="record-toc-title"
+      aria-controls="record-headings"
+      aria-expanded={expanded}
+      onClick={() => setExpanded(value => !value)}
+    >
+      <i className={expanded ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down"} aria-hidden="true" />
+    </button>
+    <nav id="record-headings" aria-label="Table of contents"><ol>{headings.map((heading) =>
       <li key={heading.id} style={{ "--heading-level": heading.level } as React.CSSProperties}>
         <a href={`#${heading.id}`} onClick={(event) => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) selectHeading(heading.id);

@@ -758,3 +758,47 @@ test("mobile reader keeps deep files usable and opens them in place offline", as
   assert.equal((await bar.boundingBox()).height, idle.height);
   assert.deepEqual(errors, []);
 });
+
+test("phone navigation keeps the app running with a long legend and node details", async t => {
+  const { browser, origin } = await preview(t);
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(origin + "/settings/");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await seed(page, snapshot([
+    file("2.core/knowledge/project-guides/intro.md", "# Introduction\n\n## Planning\n\nSample text."),
+    ...Array.from({ length: 30 }, (_, i) => file(`2.core/themes/${i}.md`, `# Example theme ${i}`)),
+  ]));
+  await page.goto(origin + "/");
+  const node = page.getByRole("button", { name: /^Introduction\./ });
+  await node.press("Enter");
+  await page.locator(".graph-legend summary").tap();
+  const legend = page.locator(".graph-legend-content");
+  assert.ok(await legend.evaluate(el => el.scrollHeight > el.clientHeight));
+  await legend.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(legend.locator("span").last()).toBeInViewport();
+  const zoom = await page.getByRole("button", { name: "Zoom out" }).boundingBox();
+  assert.ok((await legend.boundingBox()).y > zoom.y + zoom.height);
+
+  await page.getByRole("button", { name: "Node information", exact: true }).tap();
+  const dialog = page.getByRole("dialog", { name: "Node information" });
+  const stats = dialog.locator(".detail-stats > div");
+  await expect(stats).toHaveCount(4);
+  const cards = await stats.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+  assert.equal(cards[0].top, cards[1].top);
+  assert.ok(cards[0].right < cards[1].left && cards[0].bottom < cards[2].top);
+  assert.ok((await dialog.getByRole("link", { name: "Planning" }).boundingBox()).height >= 44);
+  await dialog.getByRole("button", { name: "Close node information" }).tap();
+
+  await page.evaluate(() => { window.graphDocument = document; });
+  await page.context().setOffline(true);
+  for (const name of ["Markdown reader", "Settings", "Knowledge graph"]) {
+    const tab = page.getByRole("link", { name, exact: true });
+    await tab.tap();
+    await expect(tab).toHaveAttribute("aria-current", "page");
+    assert.ok(await page.evaluate(() => window.graphDocument === document));
+  }
+  await expect(node).toBeAttached();
+  assert.deepEqual(errors, []);
+});
