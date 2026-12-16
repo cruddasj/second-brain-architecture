@@ -64,7 +64,10 @@ test("contents navigation selects short final sections and resumes tracking read
       });
     });
     const start = await slow.evaluate(() => performance.now());
-    await slow.locator("dialog .detail-file a").first().tap();
+    const fileLink = slow.locator("dialog .detail-files a");
+    await expect(fileLink).toHaveCount(1);
+    await expect(fileLink).not.toHaveAttribute("target", "_blank");
+    await fileLink.tap();
     await expect(overlay).toBeHidden();
     await expect(overlay).toBeInViewport();
     assert.ok(await slow.evaluate(() => performance.now()) - start >= 2000);

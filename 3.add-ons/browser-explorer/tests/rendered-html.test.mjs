@@ -481,8 +481,7 @@ test("dark appearance uses soft shadows on cards and the outer graph and the Sec
 test("selected nodes expose links to associated Markdown files", async () => {
   const source = await readGraphSource();
   assert.match(source, /Associated Markdown files/);
-  assert.match(source, /href=\{recordHref\(file.path\)\}/);
-  assert.match(source, /target="_blank"/);
+  assert.match(source, /href=\{recordHref\(file.path\)\.slice\(basePath.length\)\}/);
 });
 
 test("selected records present dates and sources separately from their summary", async () => {
