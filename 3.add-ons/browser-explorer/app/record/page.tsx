@@ -47,7 +47,6 @@ function FilePath({ path }: { path: string }) {
 export default function RecordPage() {
   const reader = useRef<HTMLElement>(null);
   const [showTop, setShowTop] = useState(false);
-  const progress = useRef<HTMLSpanElement>(null);
 
   function backToTop() {
     reader.current?.scrollTo({ top: 0 });
@@ -59,26 +58,6 @@ export default function RecordPage() {
   const resolveWiki = useMemo(() => createWikilinkIndex(snapshot?.files || []), [snapshot]);
   const relativePath = useSyncExternalStore(subscribeRecordPath, recordPath, serverRecordPath);
   const markdown = snapshot?.files.find(file => file.path === relativePath)?.content;
-  useEffect(() => {
-    const shell = reader.current;
-    const bar = progress.current;
-    if (!shell || !bar) return;
-    const update = () => {
-      const range = shell.scrollHeight - shell.clientHeight;
-      const fraction = range > 0 ? Math.min(1, Math.max(0, shell.scrollTop / range)) : 0;
-      bar.style.transform = `scaleX(${fraction})`;
-    };
-    const observer = new ResizeObserver(update);
-    observer.observe(shell);
-    const content = shell.querySelector(".record-search");
-    if (content) observer.observe(content);
-    shell.addEventListener("scroll", update, { passive: true });
-    return () => {
-      shell.removeEventListener("scroll", update);
-      observer.disconnect();
-    };
-  }, [markdown, showTop]);
-
   function resolveImage(href: string) {
     const path = imagePath(relativePath, href);
     return path ? snapshot?.images?.[path]?.src : undefined;
@@ -103,7 +82,6 @@ export default function RecordPage() {
   </div>;
   return <ApplicationShell><main className="record-shell" ref={reader} tabIndex={-1}
     onScroll={({ currentTarget }) => setShowTop(currentTarget.scrollTop > currentTarget.clientHeight / 2)}>
-    {markdown !== undefined && <div className="reading-progress" aria-hidden="true"><span ref={progress} /></div>}
     {loading ? renderRecord(<p role="status">Loading saved content…</p>) : markdown === undefined ? renderRecord(<><h2>File unavailable</h2><p>This file is not in the current snapshot. It may have been deleted or renamed.</p><a href={appPath("/markdown/")}>Browse Markdown files</a></>) : <RecordSearch key={relativePath} markdown={markdown} resolveImage={resolveImage} resolveLink={href => readerLink(relativePath, href, resolveWiki)}>{renderRecord}</RecordSearch>}
     {showTop && markdown !== undefined && <button className="record-back-top" type="button" aria-label="Back to top" onClick={backToTop}>
       <i className="fa-solid fa-arrow-up" aria-hidden="true" /><span>Back to top</span>
