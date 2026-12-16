@@ -32,6 +32,36 @@ test("contents navigation selects short final sections and resumes tracking read
   }
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
+  const startup = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 760 } });
+  await startup.goto(origin + "/");
+  await expect(startup.locator(".galaxy-loading")).toBeInViewport();
+  await expect(startup.locator(".galaxy-disc > div").first()).toHaveCSS("animation-name", "galaxy-turn");
+  await startup.emulateMedia({ reducedMotion: "reduce" });
+  await expect(startup.locator(".galaxy-disc > div").first()).toHaveCSS("animation-name", "none");
+  await startup.close();
+
+  const slow = await browser.newPage({ hasTouch: true, serviceWorkers: "block", viewport: { width: 390, height: 760 } });
+  await slow.goto(origin + "/settings/");
+  await expect(slow.locator(".galaxy-loading")).toHaveCount(0);
+  await seed(slow, [{ path: "2.core/knowledge/guide.md", sha: "guide", content: "# Guide\n\n## First section\n\nExample" }]);
+  await slow.goto(origin + "/");
+  await slow.locator(".graph-keyboard-nodes button").first().press("Enter", { timeout: 5000 });
+  await slow.getByRole("button", { name: "Node information", exact: true }).tap();
+  const gate = Promise.withResolvers();
+  await slow.route("**/record/**", async route => {
+    await gate.promise;
+    await route.continue();
+  });
+  try {
+    await slow.locator("dialog .detail-file a").first().tap();
+    await expect(slow.locator(".galaxy-loading")).toBeInViewport();
+  } finally {
+    gate.resolve();
+  }
+  await expect(slow.locator(".markdown-content")).toBeVisible();
+  await expect(slow.locator(".galaxy-loading")).toHaveCount(0);
+  await slow.close();
+
   const page = await browser.newPage({ hasTouch: true });
   await page.goto(origin + "/settings/");
   const short = "# Guide\n\n## Purpose\n\nShort introduction.\n\n## Key questions\n\nA question.\n\n## Review prompts\n\n" + "- Review this decision.\n".repeat(5) + "\n## Records\n\nNo records saved.";
