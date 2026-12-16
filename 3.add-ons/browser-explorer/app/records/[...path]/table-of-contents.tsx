@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Heading } from "./markdown-content";
 
 export default function TableOfContents({ headings }: { headings: Heading[] }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [activeId, setActiveId] = useState(headings[0]?.id || "");
   const panel = useRef<HTMLElement>(null);
   const navigation = useRef<{ id: string; scrollTop: number | null } | null>(null);

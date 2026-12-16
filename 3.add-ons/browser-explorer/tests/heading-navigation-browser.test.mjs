@@ -44,9 +44,12 @@ test("contents navigation selects short final sections and resumes tracking read
     const records = page.getByRole("link", { name: "Records", exact: true });
     const toggle = page.getByRole("button", { name: "On this page" });
     if (width === 390) {
-      await toggle.tap();
       await expect(records).toBeHidden();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await toggle.tap();
+      await expect(records).toBeVisible();
+      await toggle.tap();
+      await expect(records).toBeHidden();
       await page.setViewportSize({ width: 1440, height: 700 });
       await expect(records).toBeVisible();
       await page.setViewportSize({ width, height: 700 });
@@ -71,6 +74,7 @@ test("contents navigation selects short final sections and resumes tracking read
     await page.evaluate(() => { location.hash = "#records"; });
     await expect(active).toHaveText("Records");
     await page.reload();
+    if (width === 390) await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(active).toHaveText("Records");
 
     await page.goto(origin + "/record/?file=long.md");
@@ -79,6 +83,8 @@ test("contents navigation selects short final sections and resumes tracking read
     await expect(page.locator(".reading-progress")).toHaveCount(0);
     assert.equal(await shell.evaluate(el => el.getBoundingClientRect().right), width);
     if (width === 390) {
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await toggle.tap();
       const middle = page.getByRole("link", { name: "Middle", exact: true });
       await middle.tap();
       await expect(page).toHaveURL(/#middle$/);
