@@ -225,6 +225,7 @@ test("dark palettes persist across views and the saved repository has a status d
   await expect(page.locator("html")).toHaveAttribute("data-palette", "Black");
   await expect(page.locator(".graph-workspace")).not.toHaveCSS("box-shadow", "none");
   await expect(page.locator(".graph-controls")).toHaveCSS("box-shadow", "none");
+  await expect(page.locator(".graph-controls")).toHaveCSS("background-image", /linear-gradient/);
 });
 
 test("existing graph and reader controls search saved bodies, refresh the cache and work offline", async (t) => {
@@ -858,6 +859,11 @@ test("reader counts nested files, expands folders and copies a disclosed path", 
   await page.goto(origin + "/markdown/");
   const link = page.getByRole("link", { name: /Example document/ });
   await expect(page.locator(".folder-count").first()).toHaveText("2 files");
+  const folder = page.locator(".folder-control").first();
+  const icon = folder.locator("i");
+  const openColour = await icon.evaluate(el => getComputedStyle(el).backgroundColor);
+  await folder.tap();
+  await expect(icon).not.toHaveCSS("background-color", openColour);
   await page.getByRole("button", { name: "Expand all" }).tap();
   await expect(link).toBeVisible();
   await page.getByRole("button", { name: "Collapse all" }).tap();
@@ -867,6 +873,9 @@ test("reader counts nested files, expands folders and copies a disclosed path", 
   await link.tap();
   await page.locator(".record-path").tap();
   await expect(page.locator(".record-path span")).toHaveText(path);
+  const title = page.locator(".markdown-content h1");
+  await expect(title).toHaveCSS("text-wrap-style", "balance");
+  assert.match(await title.evaluate(el => getComputedStyle(el, "::after").backgroundImage), /linear-gradient/);
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.copiedPath = text; } } });
   });
