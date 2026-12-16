@@ -861,9 +861,9 @@ test("reader counts nested files, expands folders and copies a disclosed path", 
   await expect(page.locator(".folder-count").first()).toHaveText("2 files");
   const folder = page.locator(".folder-control").first();
   const icon = folder.locator("i");
-  const openColour = await icon.evaluate(el => getComputedStyle(el).backgroundColor);
+  await expect(icon).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await folder.tap();
-  await expect(icon).not.toHaveCSS("background-color", openColour);
+  await expect(icon).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.getByRole("button", { name: "Expand all" }).tap();
   await expect(link).toBeVisible();
   await page.getByRole("button", { name: "Collapse all" }).tap();
