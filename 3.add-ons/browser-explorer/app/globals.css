@@ -240,8 +240,28 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .markdown-content p { margin: 0 0 20px; }
 .markdown-content a { color: var(--primary); font-weight: 600; }
 .record-shell a, .markdown-file-link strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.record-shell time { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.record-shell time i { margin-inline-end: .35em; color: var(--primary); font-size: .85em; }
+.record-shell time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+  font-size: min(1em, 14px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.record-shell time i {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  transform: translateY(-.5px);
+}
 .markdown-content strong { font-weight: 700; }
 .markdown-content ul, .markdown-content ol { margin: 0 0 24px; padding-left: 26px; list-style-position: outside; }
 .markdown-content ul { list-style-type: disc; }
