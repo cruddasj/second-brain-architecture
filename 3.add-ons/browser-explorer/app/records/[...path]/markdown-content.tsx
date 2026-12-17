@@ -1,3 +1,4 @@
+import { readerDates } from "../../reader-dates";
 import { Fragment, useMemo, type ReactNode } from "react";
 import { decodeHTMLStrict } from "entities";
 import type { MarkedToken, Token, Tokens } from "marked";
@@ -204,7 +205,7 @@ export default function MarkdownContent({
         return <a href={href} title={title} rel="noreferrer">{label}</a>;
       }
       case "image": return <ReaderImage key={token.href} image={token} source={resolveImage?.(token.href)} />;
-      case "text": return token.tokens ? render(token.tokens) : decodeHTMLStrict(token.text);
+      case "text": return token.tokens ? render(token.tokens) : readerDates(decodeHTMLStrict(token.text));
       case "escape": return token.text;
       case "html": return /^\s*<!--/.test(token.raw) ? null : token.raw;
       default: return null;

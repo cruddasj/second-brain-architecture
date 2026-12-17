@@ -14,6 +14,7 @@ test("event cards keep their labels, metadata order and inline rendering", () =>
     React.createElement(MarkdownContent, { markdown }),
   );
   assert.doesNotMatch(html, /event:example/);
+  assert.match(html, /12\/09\/2026/);
   assert.match(html, /class="event-list"><section class="event-item"/);
   assert.match(
     html,
@@ -136,4 +137,21 @@ test("task-list syntax renders read-only checked and unchecked controls", async 
     css,
     /\.task-list-label input \{[^}]*accent-color: var\(--primary\)/,
   );
+});
+
+test("reader formats valid calendar dates without changing code, identifiers or destinations", () => {
+  const markdown = [
+    "## Review 2024-02-29",
+    "Due **2026-12-17**. [Plan](https://example.org/2026-12-17)",
+    "2025-02-29 2026-13-01 2026-12-17T12:00:00Z 2026-12-17.md notes/2026-12-17",
+    "`2026-12-17`",
+    "~~~\n2026-12-17\n~~~",
+  ].join("\n\n");
+  const html = renderToStaticMarkup(React.createElement(MarkdownContent, { markdown }));
+  assert.equal(html.match(/<time /g)?.length, 2);
+  assert.match(html, /id="review-2024-02-29"/);
+  assert.match(html, /dateTime="2024-02-29".*29\/02\/2024/i);
+  assert.match(html, /17\/12\/2026/);
+  assert.match(html, /href="https:\/\/example.org\/2026-12-17"/);
+  assert.equal(html.match(/<code>2026-12-17<\/code>/g)?.length, 2);
 });

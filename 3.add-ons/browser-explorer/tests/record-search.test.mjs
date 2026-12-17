@@ -29,7 +29,7 @@ A golden **dog** enjoys cafés beside a [friendly dog](#last-section).
 
 **north**north **no**rth
 
-[Another file](second.md)
+[Another file](second.md) dated 2026-12-17.
 
 <!-- hiddencomment dog -->
 
@@ -88,6 +88,10 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
   const status = page.locator(".record-search-status");
   await expect(input).toBeVisible();
   const originalHTML = await page.locator(".markdown-content").innerHTML();
+  await expect(page.locator(".markdown-content time")).toHaveText("17/12/2026");
+  await expect(page.locator("time .fa-calendar-days")).toBeVisible();
+  await input.fill("17/12/2026");
+  await expect(status).toHaveText("1 of 1 match");
   await input.fill("dog");
   await expect(status).toHaveText("1 of 4 matches");
   assert.equal(await page.evaluate(() => CSS.highlights.get("record-search-matches").size), 4);
@@ -123,6 +127,7 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
   assert.equal(await activeText(), "a+b");
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
+    await expect(page.getByRole("link", { name: "Another file", exact: true })).toHaveCSS("text-decoration-line", "underline");
     await input.fill("needle");
     await expect(status).toHaveText("1 of 1 match");
     await input.press("Enter"); // Reposition after a viewport change, even with one match.
