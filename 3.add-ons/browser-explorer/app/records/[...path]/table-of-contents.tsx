@@ -1,4 +1,5 @@
 "use client";
+import { readerDates } from "../../reader-dates";
 
 import { useEffect, useRef, useState } from "react";
 import type { Heading } from "./markdown-content";
@@ -79,7 +80,7 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
       <li key={heading.id} style={{ "--heading-level": heading.level } as React.CSSProperties}>
         <a href={`#${heading.id}`} onClick={(event) => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) selectHeading(heading.id);
-        }} aria-current={activeId === heading.id ? "location" : undefined}>{heading.text}</a>
+        }} aria-current={activeId === heading.id ? "location" : undefined}>{readerDates(heading.text)}</a>
       </li>
     )}</ol></nav>
   </aside>;
