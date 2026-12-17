@@ -127,6 +127,12 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
   assert.equal(await activeText(), "a+b");
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
+    const tag = page.locator(".markdown-content time");
+    await expect(tag).toHaveCSS("display", "inline-flex");
+    await expect(tag).toHaveCSS("gap", "4px");
+    await expect(tag).toHaveCSS("border-radius", "8px");
+    await expect(tag).toHaveCSS("align-items", "center");
+    await expect(tag).toHaveCSS("white-space", "nowrap");
     await expect(page.getByRole("link", { name: "Another file", exact: true })).toHaveCSS("text-decoration-line", "underline");
     await input.fill("needle");
     await expect(status).toHaveText("1 of 1 match");
