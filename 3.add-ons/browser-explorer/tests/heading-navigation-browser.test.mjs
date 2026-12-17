@@ -52,13 +52,8 @@ test("contents navigation selects short final sections and resumes tracking read
   await slow.getByRole("button", { name: "Node information", exact: true }).tap();
   const fileLink = slow.locator("dialog .detail-files a");
   await expect(fileLink).toHaveCount(1);
-  await expect(fileLink).toHaveAccessibleName(/opens in a new tab/);
-  const opened = slow.waitForEvent("popup", { timeout: 5000 });
-  await fileLink.locator(".fa-arrow-up-right-from-square").tap();
-  const reader = await opened;
-  await expect(reader.locator(".markdown-content h1")).toContainText("Guide");
-  await reader.close();
-  await expect(slow.getByRole("dialog")).toBeVisible();
+  await expect(fileLink).toHaveAccessibleName("Guide");
+  await expect(fileLink).not.toHaveAttribute("target", "_blank");
 
   const gate = Promise.withResolvers();
   await slow.route("**/record/**", async route => {
@@ -68,22 +63,28 @@ test("contents navigation selects short final sections and resumes tracking read
   try {
     const overlay = slow.locator(".loading-screen");
     await overlay.evaluate(el => {
+      window.graphDocument = document;
       window.fades = [];
+      el.addEventListener("beforetoggle", event => {
+        if (event.newState === "open") window.openedAt = performance.now();
+      });
       el.addEventListener("transitionrun", event => {
         if (event.propertyName === "opacity") window.fades.push(event.propertyName);
       });
     });
     const start = await slow.evaluate(() => performance.now());
-    await slow.getByRole("dialog").getByRole("link", { name: "First section", exact: true }).tap();
+    await fileLink.tap();
     await expect(overlay).toBeHidden();
     await expect(overlay).toBeInViewport();
-    assert.ok(await slow.evaluate(() => performance.now()) - start >= 2000);
+    assert.ok(await slow.evaluate(() => window.openedAt) - start >= 2000);
     await expect(overlay).toHaveCSS("opacity", "1");
     await expect(overlay.locator(".graph-stars").first()).toHaveCSS("animation-name", "star-drift");
   } finally {
     gate.resolve();
   }
-  await expect(slow.locator(".markdown-content")).toBeVisible();
+  await expect(slow.locator(".markdown-content h1")).toContainText("Guide");
+  assert.ok(await slow.evaluate(() => window.graphDocument === document));
+  assert.equal(slow.context().pages().length, 1);
   await expect(slow.locator(".loading-screen")).toBeHidden();
   assert.equal(await slow.evaluate(() => window.fades.length), 2, "Fade in and out across the route change");
   await slow.close();
@@ -190,10 +191,22 @@ test("contents navigation selects short final sections and resumes tracking read
     await page.goto(origin + "/");
     await page.getByRole("button", { name: /^Long guide\./ }).press("Enter", { timeout: 5000 });
     await page.getByRole("button", { name: "Node information", exact: true }).tap();
-    await page.evaluate(() => { window.graphDocument = document; });
+    await page.evaluate(() => {
+      window.graphDocument = document;
+      window.shown = false;
+      document.querySelector(".loading-screen").addEventListener("beforetoggle", () => { window.shown = true; });
+    });
     await page.getByRole("dialog").getByRole("link", { name: "Middle", exact: true }).tap({ timeout: 5000 });
     await expect(page.locator(".markdown-content #middle")).toBeInViewport();
     assert.equal(new URL(page.url()).hash, "#middle");
     assert.ok(await page.evaluate(() => window.graphDocument === document), "Section links keep the running app open");
+    await page.goBack();
+    await page.getByRole("button", { name: /^Long guide\./ }).press("Enter");
+    await page.getByRole("button", { name: "Node information", exact: true }).tap();
+    await page.locator("dialog .detail-files a").tap();
+    await expect(page.locator(".markdown-content h1")).toContainText("Long guide");
+    assert.equal(new URL(page.url()).hash, "");
+    assert.ok(await page.evaluate(() => window.graphDocument === document && !window.shown));
+    assert.equal(page.context().pages().length, 1);
   }
 });

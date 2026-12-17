@@ -273,10 +273,10 @@ export default function KnowledgeGraph({
         <span>Associated Markdown files</span>
         {associatedFiles.length ? (
           associatedFiles.map((file) => (
-            <a key={file.path} href={recordHref(file.path)} target="_blank" rel="noopener noreferrer" aria-label={`${file.title} (opens in a new tab)`}>
+            <Link key={file.path} href={recordHref(file.path).slice(basePath.length)} prefetch={false}>
               {file.title}
-              <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
-            </a>
+              <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+            </Link>
           ))
         ) : (
           <p>No Markdown files are associated with this node.</p>
