@@ -171,9 +171,11 @@ test("opened Markdown searches highlight, count, scroll and navigate all rendere
   await expect(status).toHaveText("Search this file");
   await input.fill("golden dog");
   await expect(status).toHaveText("1 of 1 match");
+  await page.evaluate(() => { window.readerDocument = document; });
   await page.getByRole("link", { name: "Another file", exact: true }).click();
   await expect(input).toHaveValue("");
   await expect(page.locator(".markdown-content h1")).toHaveText(/Another guide/);
+  assert.ok(await page.evaluate(() => window.readerDocument === document));
   await expect(status).toHaveText("Search this file");
   await page.reload();
   await expect(input).toBeVisible();

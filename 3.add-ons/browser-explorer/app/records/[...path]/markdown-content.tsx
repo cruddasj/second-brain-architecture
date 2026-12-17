@@ -2,6 +2,8 @@ import { Fragment, useMemo, type ReactNode } from "react";
 import { decodeHTMLStrict } from "entities";
 import type { MarkedToken, Token, Tokens } from "marked";
 import { headingText, parseMarkdown, type ReaderHeading } from "../../markdown-parser";
+import Link from "../../explorer-link";
+import { appPath, basePath } from "../../../offline/paths.mjs";
 import ReaderImage from "./reader-image";
 
 export {
@@ -195,7 +197,11 @@ export default function MarkdownContent({
         const href = resolveLink(token.autolink ? token.href : decodeHTMLStrict(token.href));
         const label = render(token.tokens);
         if (!href) return token.href.startsWith("[[") ? <span title="Unresolved or ambiguous note link">{label}</span> : label;
-        return <a href={href} title={token.title ? decodeHTMLStrict(token.title) : undefined} rel="noreferrer">{label}</a>;
+        const title = token.title ? decodeHTMLStrict(token.title) : undefined;
+        if (href.startsWith(appPath("/record/?file="))) {
+          return <Link href={href.slice(basePath.length)} prefetch={false} title={title}>{label}</Link>;
+        }
+        return <a href={href} title={title} rel="noreferrer">{label}</a>;
       }
       case "image": return <ReaderImage key={token.href} image={token} source={resolveImage?.(token.href)} />;
       case "text": return token.tokens ? render(token.tokens) : decodeHTMLStrict(token.text);

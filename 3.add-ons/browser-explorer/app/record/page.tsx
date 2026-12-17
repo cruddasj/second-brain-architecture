@@ -1,7 +1,8 @@
 "use client";
-import { appPath } from "../../offline/paths.mjs";
+import { useSearchParams } from "next/navigation";
+import Link from "../explorer-link";
 
-import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { createWikilinkIndex } from "../../offline/markdown-links.mjs";
 import ApplicationShell from "../application-shell";
 import { useBrain } from "../brain-provider";
@@ -11,15 +12,6 @@ import TableOfContents from "../records/[...path]/table-of-contents";
 import { imagePath } from "../../offline/reader-markdown.mjs";
 import "./reader.css";
 import { readerLink } from "../../offline/links.mjs";
-
-function recordPath() {
-  return new URLSearchParams(window.location.search).get("file") || "";
-}
-function subscribeRecordPath(listener: () => void) {
-  window.addEventListener("popstate", listener);
-  return () => window.removeEventListener("popstate", listener);
-}
-const serverRecordPath = () => "";
 
 function FilePath({ path }: { path: string }) {
   const [message, setMessage] = useState("");
@@ -45,6 +37,15 @@ function FilePath({ path }: { path: string }) {
 }
 
 export default function RecordPage() {
+  return <ApplicationShell><Suspense fallback={null}><CurrentRecord /></Suspense></ApplicationShell>;
+}
+
+function CurrentRecord() {
+  const path = useSearchParams().get("file") || "";
+  return <Record key={path} relativePath={path} />;
+}
+
+function Record({ relativePath }: { relativePath: string }) {
   const reader = useRef<HTMLElement>(null);
   const [showTop, setShowTop] = useState(false);
 
@@ -56,7 +57,6 @@ export default function RecordPage() {
 
   const { snapshot, loading } = useBrain();
   const resolveWiki = useMemo(() => createWikilinkIndex(snapshot?.files || []), [snapshot]);
-  const relativePath = useSyncExternalStore(subscribeRecordPath, recordPath, serverRecordPath);
   const markdown = snapshot?.files.find(file => file.path === relativePath)?.content;
   function resolveImage(href: string) {
     const path = imagePath(relativePath, href);
@@ -76,15 +76,15 @@ export default function RecordPage() {
   const renderRecord = (content: ReactNode) => <div className="record-layout">
     {sections.length > 1 && <TableOfContents headings={sections} />}
     <article className="markdown-card" id="record-content">
-      {relativePath && <FilePath key={relativePath} path={relativePath} />}
+      {relativePath && <FilePath path={relativePath} />}
       {content}
     </article>
   </div>;
-  return <ApplicationShell><main className="record-shell" ref={reader} tabIndex={-1}
+  return <main className="record-shell" ref={reader} tabIndex={-1}
     onScroll={({ currentTarget }) => setShowTop(currentTarget.scrollTop > currentTarget.clientHeight / 2)}>
-    {loading ? null : markdown === undefined ? renderRecord(<><h2>File unavailable</h2><p>This file is not in the current snapshot. It may have been deleted or renamed.</p><a href={appPath("/markdown/")}>Browse Markdown files</a></>) : <RecordSearch key={relativePath} markdown={markdown} resolveImage={resolveImage} resolveLink={href => readerLink(relativePath, href, resolveWiki)}>{renderRecord}</RecordSearch>}
+    {loading ? null : markdown === undefined ? renderRecord(<><h2>File unavailable</h2><p>This file is not in the current snapshot. It may have been deleted or renamed.</p><Link href="/markdown/">Browse Markdown files</Link></>) : <RecordSearch markdown={markdown} resolveImage={resolveImage} resolveLink={href => readerLink(relativePath, href, resolveWiki)}>{renderRecord}</RecordSearch>}
     {showTop && markdown !== undefined && <button className="record-back-top" type="button" aria-label="Back to top" onClick={backToTop}>
       <i className="fa-solid fa-arrow-up" aria-hidden="true" /><span>Back to top</span>
     </button>}
-  </main></ApplicationShell>;
+  </main>;
 }
