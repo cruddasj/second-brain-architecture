@@ -125,6 +125,7 @@ Add-ons build on Core without becoming part of it.
 
 The repository currently includes:
 
+* a [knowledge retrieval tool](3.add-ons/knowledge-retrieval/README.md) for searching records;
 * a [`Browser explorer`](3.add-ons/browser-explorer/README.md) for browsing the knowledge graph; and
 * a [`skill catalogue`](3.add-ons/skills/README.md) for reusable AI-agent skills.
 
@@ -312,21 +313,31 @@ credentials or connection settings are inspected.
 
 ### Local checks
 
-The full local check set uses the Core Python validator and the Browser explorer Node.js toolchain. See the [setup prerequisites](SETUP.md#prerequisites).
-
-Run the checks from the repository root:
+For a minimal installation use `python setup.py --core-only` during
+[guided setup](SETUP.md#guided-setup). To validate Core from the repository
+root with Git and Python, run
 
 ```bash
 python -m pip install -r 2.core/scripts/requirements.txt
 python 2.core/scripts/check_second_brain.py
+```
+
+If using the optional Browser explorer, also run
+
+```bash
 npm --prefix 3.add-ons/browser-explorer ci
 npm --prefix 3.add-ons/browser-explorer run brain:check
 npm --prefix 3.add-ons/browser-explorer test
 ```
 
 The validator enforces the [record frontmatter schema](2.core/system/record-structure-policy.md#validated-frontmatter),
-resolves Markdown links and wikilinks, and warns about isolated notes. Add
+checks required level-two headings and resolves index links, including wikilinks.
+A path mentioned in prose does not count as an index link. The validator
+warns about isolated notes. Add
 `--strict-orphans` to the Python command to treat orphan warnings as errors.
+
+For upgrades, [preview architecture changes](1.plugins/github/architecture-sync.md#preview-an-upgrade)
+from a local upstream clone before reconciling the instance.
 
 Routine authorised saves follow [`2.core/system/source-control-policy.md`](2.core/system/source-control-policy.md).
 
@@ -336,15 +347,15 @@ Activate the supplied [pre-commit configuration](.pre-commit-config.yaml) in eac
 clone; Git does not install hooks automatically:
 
 ```bash
-npm --prefix 3.add-ons/browser-explorer ci
 python -m pip install -r 2.core/scripts/requirements.txt pre-commit
 python -m pre_commit install
 python -m pre_commit run --all-files
 ```
 
-Both repository-wide checks run before commits regardless of the changed files.
-They require `python`, `node` and `npm` on PATH. The `brain:check` command also runs
-the Python validator and regenerates ignored explorer data. Hooks can be bypassed
+Core validation runs on every commit. The explorer hook runs `brain:build`
+when its local `node_modules` directory exists. Install its dependencies with
+`npm --prefix 3.add-ons/browser-explorer ci` to enable that check.
+Hooks can be bypassed
 and do not replace review or CI. See the [pre-commit documentation](https://pre-commit.com/).
 
 ## Explore your second brain

@@ -38,6 +38,25 @@ class SetupTests(unittest.TestCase):
         self.assertEqual((self.root / "AGENTS.md").read_text(), "Generic pointer\n")
         self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
 
+    def test_core_install_without_node(self):
+        for args in ([], ["--core-only"]):
+            if args:
+                (self.root / "3.add-ons/browser-explorer").mkdir(parents=True)
+            with self.subTest(args=args), patch("builtins.input", side_effect=["y", "sample/brain", "", ""]), \
+                    patch.object(setup, "configure"), patch.object(setup, "run") as run, \
+                    patch.object(subprocess, "run") as install:
+                self.assertEqual(setup.main(args), 0)
+                run.assert_not_called()
+                self.assertEqual(install.call_count, 2)
+
+    def test_explorer_hook_only_runs_for_installed_dependencies(self):
+        with patch.object(subprocess, "call", return_value=1) as build:
+            self.assertEqual(setup.main(["--check-explorer"]), 0)
+            build.assert_not_called()
+            (self.root / "3.add-ons/browser-explorer/node_modules").mkdir(parents=True)
+            self.assertEqual(setup.main(["--check-explorer"]), 1)
+            build.assert_called_once()
+
     def test_conflicting_origin_is_preserved(self):
         self.git("init")
         self.git("remote", "add", "origin", "https://example.invalid/upstream.git")

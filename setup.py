@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Configure a private copy; never create, publish or change a hosted repository."""
+import argparse
 import re
 import shutil
 import subprocess
@@ -57,23 +58,37 @@ def configure(repository, branch):
             path.write_text(updated, encoding="utf-8")
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--core-only", action="store_true", help="Skip explorer installation")
+    mode.add_argument("--check-explorer", action="store_true", help="Run the local explorer hook if installed")
+    args = parser.parse_args(argv)
+    explorer = ROOT / "3.add-ons/browser-explorer"
+    if args.check_explorer:
+        if not (explorer / "node_modules").is_dir():
+            print("Skipping explorer checks (dependencies not installed).")
+            return 0
+        return subprocess.call(["npm", "--prefix", str(explorer), "run", "brain:build"], cwd=ROOT)
+
     print("Run this only in a copy intended for a private second brain.")
     print("Create the private hosted repository first. Setup cannot verify its visibility.")
     if input("Is this copy for your private repository? [y/N] ").strip().lower() != "y":
         return 0
     repository = input("Private repository (OWNER/REPOSITORY): ").strip()
     branch = input("Canonical default branch [main]: ").strip() or "main"
-    install = input("Install explorer dependencies and commit hooks? [Y/n] ").strip().lower() != "n"
+    install = input("Install dependencies and commit hooks? [Y/n] ").strip().lower() != "n"
+    install_explorer = install and explorer.is_dir() and not args.core_only
     try:
-        if install:
+        if install_explorer:
             version = run("node", "--version").lstrip("v")
             if tuple(map(int, version.split("."))) < (22, 13, 0):
                 raise ValueError("Node.js 22.13.0 or later is required.")
             run("npm", "--version")
         configure(repository, branch)
+        if install_explorer:
+            run("npm", "--prefix", str(explorer), "ci")
         if install:
-            run("npm", "--prefix", "3.add-ons/browser-explorer", "ci")
             subprocess.run([sys.executable, "-m", "pip", "install", "-r",
                             str(ROOT / "2.core/scripts/requirements.txt"), "pre-commit"], check=True)
             subprocess.run([sys.executable, "-m", "pre_commit", "install"], cwd=ROOT, check=True)
