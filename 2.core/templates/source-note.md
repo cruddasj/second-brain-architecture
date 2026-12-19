@@ -16,6 +16,8 @@ Use the [record structure policy](../system/record-structure-policy.md) for iden
 - Original source: <!-- required for direct sources; otherwise omit -->
 - Plugin ID: <!-- required for Plugin-backed sources; lowercase UUIDv4; otherwise omit -->
 - Plugin provider resource ID: <!-- required for Plugin-backed sources; otherwise omit -->
+<!-- For reference-only saves add the following line without the comment markers. -->
+<!-- - Storage mode: reference -->
 - Author or organisation:
 - Publication date:
 - Captured:
@@ -27,6 +29,12 @@ For a Plugin-backed source, resolve the Plugin ID through
 `1.plugins/plugin-registry.json`. Keep provider names, provider-specific
 field labels, resource URLs and resolution instructions out of Core. See the
 [source reference policy](../system/source-reference-policy.md).
+
+## When to consult
+
+For [reference mode](../system/source-reference-policy.md#reference-mode),
+describe relevant questions here. Omit summaries, claims and extracts.
+For ordinary ingestion remove this section and the storage mode line.
 
 ## Summary
 

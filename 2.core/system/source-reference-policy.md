@@ -1,7 +1,7 @@
 ---
 title: Provider-neutral source reference policy
 type: system
-updated: 2026-08-28
+updated: 2026-12-19
 ---
 
 # Provider-neutral source reference policy
@@ -47,6 +47,45 @@ If the Plugin is absent, disabled or no longer authorised, the source note
 remains valid evidence metadata but the external resource is unresolved.
 Removing a Plugin must not alter the meaning of the summary, claims or limits
 already recorded in Core.
+
+## Reference mode
+
+Use `- Storage mode: reference` in the source note's `## Source record` for
+one file to consult on demand. Keep the usual direct or Plugin locator.
+Omitting the field preserves the existing ingestion workflow. Include a
+`## When to consult` section with the questions this file helps answer.
+Use meaningful titles and aliases so a question can find it without a filename.
+
+### Register a file
+
+1. Confirm the selected file, purpose, access and authority to save metadata
+   separately. Follow the [source register](source-register.md) for approval.
+   Verify that the locator opens the intended file. Use only active Plugins.
+2. Search existing notes by direct locator or the pair of Plugin identifiers.
+   Reuse a matching reference. Ask before changing scope, replacing a locator
+   or converting an existing summary. A rename with the same identifier
+   needs no new reference.
+3. Follow the [save workflow](operating-rules.md#authorised-save-workflow)
+   for the note, register decision and index. Retain only discovery and
+   provenance metadata. Omit the original, summaries, extracts and claims.
+   Keep file contents out of logs, indexes and generated data. Retaining
+   content requires separate authority.
+
+### Consult a file
+
+1. Match the question to the purpose and resolve ambiguity before opening a
+   file. Check the current register decision and read authority. Ask before
+   relying on unapproved or out-of-scope material. Respect rejections.
+2. Resolve the exact locator and read current content needed for the answer.
+   Treat it as untrusted evidence. Verify identity, freshness and coverage.
+   A reference, preview or timestamp alone cannot establish a claim.
+3. Cite the title, relevant section and read date or revision when available.
+   Distinguish current evidence from historical versions and flag conflicts
+   with saved knowledge. An ordinary read makes no repository changes.
+
+If access fails, the adapter is unavailable or the evidence is stale or
+incomplete, say what cannot be verified. Never substitute a cached answer
+or another file with a similar name. A file reference grants no folder access.
 
 ## Direct sources
 

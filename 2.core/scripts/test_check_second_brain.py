@@ -185,6 +185,67 @@ class SourceReferenceTests(unittest.TestCase):
         self.assertEqual(len(errors), 2)
 
 
+    def test_reference_uses_visible_record_and_purpose_only(self):
+        note = (
+            "## Source record\n- Storage mode: reference\n- Source kind: plugin\n"
+            f"- Plugin ID: {self.PLUGIN_ID}\n- Plugin provider resource ID: file-1\n"
+            "## When to consult\nWorkshop arrangements\n"
+            "## Source-note event log\n- Plugin ID: previous\n"
+        )
+        self.assertEqual(self.check_note(note), [])
+        for old, new in (
+            ("- Storage mode: reference", "## Elsewhere\n- Storage mode: reference"),
+            ("reference", "unknown"),
+            ("reference", ""),
+            ("reference", "reference\n- Storage mode: reference"),
+            ("file-1", "https://example.test/item"),
+            ("file-1", ""),
+            ("file-1", "file-1\n- Plugin provider resource ID: file-2"),
+            ("Workshop arrangements", "<!-- missing -->"),
+            ("When to consult", "Other"),
+            ("Source record", "Other"),
+        ):
+            with self.subTest(new=new):
+                self.assertTrue(self.check_note(note.replace(old, new)))
+
+    def test_direct_reference_and_legacy_ingestion(self):
+        body = "## Source record\n- Source kind: direct\n- Original source: guide.txt\n"
+        self.assertEqual(self.check_note(body + "## Summary\nWorkshop guide"), [])
+        reference = body + "- Storage mode: reference\n## When to consult\nArrival"
+        self.assertEqual(self.check_note(reference), [])
+        self.assertTrue(self.check_note(reference.replace("guide.txt", "")))
+
+    def test_retired_plugin_preserves_reference_without_resolving(self):
+        retired = set()
+        errors = []
+        active = check.parse_plugin_registry(
+            {"plugins": [], "retired_ids": [self.PLUGIN_ID]}, errors, retired
+        )
+        self.assertEqual(active, {})
+        self.assertEqual(retired, {self.PLUGIN_ID})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "note.md").write_text(
+                f"- Source kind: plugin\n- Plugin ID: {self.PLUGIN_ID}\n"
+                "- Plugin provider resource ID: opaque-123\n", encoding="utf-8"
+            )
+            with patch("builtins.print") as output:
+                check.check_source_note_references(errors, active, root, retired=retired)
+                self.assertIn("retired Plugin ID", output.call_args.args[0])
+        self.assertEqual(errors, [])
+
+    def test_invalid_retired_registry_entries(self):
+        active = [{"id": self.PLUGIN_ID, "path": "vendor"}]
+        for plugins, retired in (
+            (active, [self.PLUGIN_ID]), ([], [self.PLUGIN_ID] * 2),
+            ([], ["invalid"]), ([], self.PLUGIN_ID),
+        ):
+            with self.subTest(retired=retired):
+                errors = []
+                check.parse_plugin_registry({"plugins": plugins, "retired_ids": retired}, errors)
+                self.assertTrue(errors)
+
+
 class PortabilityMarkerTests(unittest.TestCase):
     def test_simple_marker_uses_token_boundaries(self):
         self.assertTrue(check.text_has_portability_marker("use x3 for this", "x3"))

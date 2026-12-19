@@ -39,6 +39,8 @@ and caches have no authority.
 - Answer from saved knowledge using the [read workflow](system/operating-rules.md#read-workflow).
 - For any change load [write context](#write-context). For knowledge saves
   and updates also load [knowledge save context](#knowledge-save-context).
+- To register or consult a file on demand, follow the source route below
+  and [reference mode](system/source-reference-policy.md#reference-mode).
 - To ingest or cite sources load [ingestion](system/operating-rules.md#source-ingestion),
   [register](system/source-register.md), [reference policy](system/source-reference-policy.md)
   and selected adapter.

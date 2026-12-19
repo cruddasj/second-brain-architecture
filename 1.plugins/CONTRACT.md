@@ -51,9 +51,23 @@ paths, configuration, resource labels and installation details inside Plugins.
 Only a portable contract can require a generic capability, which any conforming
 Plugin may supply.
 
+## Removing a Plugin
+
+When removing an adapter with outstanding references, move its registered
+UUID from its active entry to the optional `retired_ids` array in the registry.
+Keep each ID unique. A retired ID preserves existing references as unresolved
+and cannot be used for new captures. Only the same adapter may reclaim its ID.
+Disabling a connection leaves its registration intact.
+
 ## Source reference resolution
 
 Follow Core's [source reference policy](../2.core/system/source-reference-policy.md).
 For Plugin-backed sources, Core stores only the registered Plugin UUID and
 opaque provider resource identifier as the locator. The Plugin owns the native
 field name, lookup or URL construction, access, scope and failure handling.
+
+For [on-demand files](../2.core/system/source-reference-policy.md#reference-mode),
+document how to select one file and read it by stable ID across sessions.
+Report identity, current content, coverage and available revision evidence.
+Distinguish denied access, missing files, unsupported formats and incomplete
+or stale results. Map these capabilities to actual authorised tools.

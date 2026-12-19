@@ -1,7 +1,7 @@
 ---
 title: Record structure and precise links
 type: system
-updated: 2026-12-13
+updated: 2026-12-19
 ---
 
 # Record structure and precise links
@@ -15,6 +15,7 @@ Put purpose and scope first, then current state, constraints and unresolved ques
 Use the current-state section as the concise authoritative account. Do not add a second summary of changing facts. Keep a claim's conditions, exceptions, units, time period and uncertainty in the same entry; put shared context in clearly named sections such as `Context`, `Confirmed constraints`, `Open questions` or `Uncertainty or contradictions`.
 
 Do not leave template instructions in saved records. Remove empty optional sections; retain `Current state` and `Event log` on knowledge records and the required decision sections. Source notes retain their evidence, permitted scope and uncertainty.
+[Reference-only notes](source-reference-policy.md#reference-mode) keep the locator and purpose without copying evidence.
 
 ## Identity and aliases
 

@@ -1,7 +1,7 @@
 ---
 title: Directory and routing
 type: system
-updated: 2026-08-30
+updated: 2026-12-19
 ---
 
 # Directory and routing
@@ -30,7 +30,7 @@ Topic-specific state stays on its subject page. Core memory is not a general fal
 | Path | Use |
 | --- | --- |
 | `2.core/sources/raw/` | Original, immutable source material |
-| `2.core/sources/notes/` | Summaries and comparisons derived from raw sources |
+| `2.core/sources/notes/` | Source references, summaries and comparisons |
 | `2.core/themes/` | Non-authoritative navigation across related records |
 | `2.core/index.md` | Main navigation page |
 | `2.core/docs/` | Provider-neutral design explanation and research |

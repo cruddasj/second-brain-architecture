@@ -1,7 +1,7 @@
 ---
 title: Operating rules
 type: system
-updated: 2026-12-13
+updated: 2026-12-19
 ---
 
 # Operating rules
@@ -22,6 +22,9 @@ steps for saved knowledge.
    when available and sufficient. For Markdown fallback or gaps, search by
    subject or key or use the relevant part of `2.core/index.md`. Consult
    [directory](directory.md) for unclear ownership. Previews only locate records.
+   Include relevant source notes by title, aliases, purpose and links. Search
+   `2.core/sources/notes/` directly if retrieval omits them. For a matching
+   reference follow [Consult a file](source-reference-policy.md#consult-a-file).
 3. Read the authoritative record's metadata, introduction and **all
    non-history sections**, including custom sections and child headings.
    For current answers, either method may skip only irrelevant H2 sections
@@ -99,6 +102,10 @@ say so. If a step failed, identify the blocker and what remains.
 ## Source ingestion
 
 Adding or discussing a source does not authorise ingestion.
+
+For an authorised reference-only save, follow
+[Register a file](source-reference-policy.md#register-a-file) instead of
+the ingestion steps below.
 
 When ingestion is explicitly requested:
 

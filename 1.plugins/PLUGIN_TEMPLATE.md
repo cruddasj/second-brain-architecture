@@ -55,7 +55,11 @@ Do not store secrets, credentials or live tokens.
 | --- | --- |
 | Discover eligible items | |
 | Read item content | |
+| For file readers, verify identity, freshness and coverage | |
 | | |
+
+For on-demand files, specify supported formats, exact lookup, external
+sign-in steps and read permissions. Link to the relevant provider resources.
 
 ## Allowed actions
 
@@ -79,6 +83,6 @@ General repository validation, persistence, safety, routing and write behaviour 
 
 ## Removal
 
-Describe what happens if this Plugin is removed.
+Describe how to disconnect access and follow the removal procedure in `1.plugins/CONTRACT.md` for outstanding references.
 
 Removing the Plugin must not invalidate Core or alter the meaning of saved knowledge.
