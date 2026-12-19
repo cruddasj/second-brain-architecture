@@ -173,6 +173,17 @@ test("desktop navigation shows the explorer revision while mobile keeps only the
     const link = footer.locator("a");
     if (await link.count()) assert.ok((await link.getAttribute("href")).includes(revision));
   } else await expect(footer).toHaveText("Local");
+  await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+  const updates = page.getByRole("region", { name: "Update Second Brain Explorer" });
+  await expect(updates).toBeVisible();
+  const mobileVersion = updates.locator(".update-version");
+  await expect(mobileVersion).toBeHidden();
+  // Resize from the fully expanded desktop sidebar to exercise the breakpoint.
+  await expect(page.locator(".workspace-pane")).toHaveCSS("padding-left", "316px");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(mobileVersion).toBeVisible();
+  await expect(mobileVersion).toHaveText(revision ? `Version: ${revision.slice(0, 5)}` : "Local build");
+  assert.ok(await updates.evaluate(card => card.scrollWidth <= card.clientWidth));
   await page.setViewportSize({ width: 390, height: 740 });
   await expect(toggle).toBeHidden();
   await expect(footer).toBeHidden();

@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { localMode } from "./brain-provider";
 import { updateApp } from "../offline/update-app";
+const version = process.env.NEXT_PUBLIC_EXPLORER_VERSION;
+
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 function standaloneStatus() {
@@ -48,7 +50,11 @@ export default function InstallApp({ disabled = false, onUpdatingChange }: { dis
   }
   if (installed === null) return null;
   if (installed) return <section className="install-section" aria-labelledby="update-title" aria-busy={updating}>
-    <p className="install-eyebrow">App updates</p><h3 id="update-title">Update Second Brain Explorer</h3>
+    <div className="update-header">
+      <p className="install-eyebrow">App updates</p>
+      <span className="update-version">{version ? <>Version: <code>{version}</code></> : "Local build"}</span>
+    </div>
+    <h3 id="update-title">Update Second Brain Explorer</h3>
     <p>Download the latest app and reload. Your saved notes, connection and graph layout stay on this device.</p>
     {localMode ? <p>App updates are available in the installed production app.</p> : <button type="button" onClick={update} disabled={disabled || updating}>{updating ? "Updating app…" : "Update app"}</button>}
     {status && <p role="status" aria-live="polite">{status}</p>}
