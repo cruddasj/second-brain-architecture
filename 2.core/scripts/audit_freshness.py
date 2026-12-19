@@ -347,6 +347,26 @@ def render_text(report: dict[str, object]) -> str:
     return "\n".join(lines)
 
 
+def locations(report):
+    """First pass for large audits. Keep coverage, omit claim bodies and values."""
+    result = {key: report[key] for key in ("as_of", "summary", "coverage_warnings")}
+    result["scope"] = "Locations only. Inspect complete evidence before classifying a claim."
+
+    def refs(entries):
+        return [[row["path"], row["line"]] for row in entries]
+
+    for key in ("stale_state_entries", "invalid_confirmation_dates", "decision_reviews"):
+        result[key] = refs(report[key])
+    result["duplicate_state_keys"] = [refs(group["locations"]) for group in report["duplicate_state_keys"]]
+    result["always_loaded"] = [
+        dict(path=item["path"], count=len(item["state_claims"])) if "state_claims" in item else item
+        for item in report["always_loaded"]]
+    result["subject_scans"] = [dict(locations=refs(scan["values"]),
+                                    drift_candidates=len(scan["value_drift_candidates"]))
+                               for scan in report["subject_scans"]]
+    return result
+
+
 def parser() -> argparse.ArgumentParser:
     argument_parser = argparse.ArgumentParser(
         description="Scan Core Markdown for deterministic freshness audit candidates without writing files."
@@ -367,6 +387,7 @@ def parser() -> argparse.ArgumentParser:
     )
     argument_parser.add_argument("--as-of", help="Audit date in YYYY-MM-DD form. Defaults to today.")
     argument_parser.add_argument("--stale-after-days", type=int, default=180)
+    argument_parser.add_argument("--locations", action="store_true", help="Return compact JSON candidate locations")
     argument_parser.add_argument("--json", action="store_true", dest="as_json")
     return argument_parser
 
@@ -394,7 +415,9 @@ def main(argv: list[str] | None = None) -> int:
         always_loaded=always_loaded,
         subjects=args.subject,
     )
-    if args.as_json:
+    if args.locations:
+        print(json.dumps(locations(report), separators=(",", ":")))
+    elif args.as_json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
         print(render_text(report))

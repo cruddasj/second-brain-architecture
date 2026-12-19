@@ -129,3 +129,42 @@ Failed validation, required logging or persistence blocks completion.
 ## Corrections and removal
 
 Correct ordinary knowledge with a forward commit. Apply the distinct source-control safeguards for archiving, logical forgetting, reverting and historical erasure.
+
+## Routine instruction selection
+
+Use this selector only for the routine routes above. It supplies instructions,
+never evidence, write authority or proof of persistence. For specialist tasks
+or incomplete selection, follow the full applicable routes manually.
+[Usage and fallback](scripts/task-context.md).
+
+The following index maps task names to the policy sections above. Each row
+selects a file or heading, optionally stopping before a named heading.
+Update the index and coverage tests together when routing changes.
+
+```task-ranges
+base AGENTS.md *
+base 2.core/AGENTS.md *
+base 2.core/CONTRACT.md ^:specialist-tasks
+read operating-rules read-workflow
+write 2.core/CONTRACT.md knowledge-save-context:shared-core-interfaces authorised-write-outcome
+write operating-rules save-gate authorised-save-workflow save-confirmation privacy-and-safety
+write source-control-policy canonical-checkpoints default-write-route transaction-identity:validator-coverage remember-transaction concurrency-and-safety
+write directory ^:evidence-and-navigation-routes
+write freshness-policy classify-before-writing one-authoritative-state-home
+write record-relationship-policy *
+write theme-and-decision-policy theme-model theme-selection-during-a-write
+update-state freshness-policy state-update-workflow
+append-event freshness-policy event-workflow
+new-record directory naming
+new-record record-structure-policy reading-order:wikilinks validated-frontmatter cohesion-and-growth
+unattended operating-rules unattended-ambiguity
+theme theme-and-decision-policy reciprocal-content-link-rule
+propose-theme theme-and-decision-policy emergent-theme-proposal
+naming directory naming
+ambiguous directory common-ambiguities
+evidence directory evidence-and-navigation-routes
+lifecycle directory system-and-lifecycle-routes
+wikilinks record-structure-policy wikilinks
+orphans record-structure-policy orphan-checks
+validation source-control-policy validator-coverage
+```

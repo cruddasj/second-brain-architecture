@@ -36,6 +36,10 @@ This task is separate from [knowledge compaction](knowledge-compaction-task.md).
    python 2.core/scripts/audit_freshness.py 2.core --always-loaded memory/core.md --json
    ```
 
+   For a first pass on large reports, `--locations` returns counts, candidate
+   locations and coverage warnings. Inspect the full evidence and use the
+   detailed report for classifications, dates and decision reviews.
+
 4. Add one or more `--subject "Subject name"` arguments when a claim contains monetary or percentage values that should be compared across matching lines.
 5. Treat duplicate keys, old confirmation dates and differing comparable values as review candidates, not conclusions.
 6. For each always-loaded claim, search the current repository for the freshest relevant evidence and classify it as:

@@ -15,6 +15,6 @@ Configure this file for the repository and Claude Code environment before use. K
 
 A `yes` value must reflect a separate explicit user acceptance made after the disclosure in [SETUP.md](SETUP.md). Do not infer acceptance from installing or configuring this Plugin.
 
-Read and follow `2.core/CONTRACT.md` as the operating authority. This file records Claude-specific environment and tool configuration only and does not redefine Core persistence, routing, safety, validation or write authority.
+Start at `AGENTS.md` and follow the applicable routes in `2.core/CONTRACT.md`. A trusted checkout may use `2.core/scripts/task-context.md`. This file records Claude-specific environment and tool configuration only and does not redefine Core persistence, routing, safety, validation or write authority.
 
 Do not assume another Claude product or execution environment has the same capabilities. Extend this Plugin, or split the integration deliberately, only when its actual provider-specific behaviour requires it.
