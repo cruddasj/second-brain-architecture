@@ -22,6 +22,20 @@ class FreshnessAuditTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
 
+    def test_locations_retain_coverage_without_claim_text(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write(root, "memory/core.md", "## Current state\n- [state:sample] Example £123\n"
+                       "  - Last confirmed: 2020-01-01\n")
+            report = AUDIT.build_report(root, as_of=date(2026, 1, 1), stale_after_days=180,
+                                        always_loaded=[Path("memory/core.md")], subjects=["Example"])
+            result = AUDIT.locations(report)
+            self.assertEqual(result["summary"], report["summary"])
+            self.assertEqual(result["coverage_warnings"], report["coverage_warnings"])
+            self.assertEqual(result["stale_state_entries"], [["memory/core.md", 2]])
+            self.assertEqual(result["always_loaded"][0]["count"], 1)
+            self.assertNotIn("£123", str(result))
+
     def test_reports_conflicting_duplicate_state_and_stale_confirmation(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

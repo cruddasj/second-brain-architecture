@@ -31,6 +31,19 @@ def blob_hash(text: str, expected: str) -> str:
     return digest(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
 
 
+def describe(path, body, sha, warnings):
+    # Recompute cheap derived fields to avoid trusting cached metadata.
+    meta = record_text.metadata(body)
+    headings = record_text.headings(body)
+    aliases = meta.get('aliases', [])
+    if not isinstance(aliases, list) or not all(isinstance(a, str) for a in aliases):
+        aliases = []
+        warnings.append(f'Ignored invalid aliases: {path}')
+    return {'sha': sha, 'text': body, 'title': meta.get('title') or (headings[0]['title'] if headings else path),
+            'record_id': meta.get('record_id', ''), 'aliases': aliases,
+            'headings': headings, 'links': record_text.links(body)}
+
+
 def build_index(repo: Path, ref: str, cache: bool = True) -> dict:
     revision = git(repo, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}').decode().strip()
     cache_path = repo / '3.add-ons/knowledge-retrieval/.cache/index.json'
@@ -67,16 +80,7 @@ def build_index(repo: Path, ref: str, cache: bool = True) -> dict:
         if not isinstance(body, str) or blob_hash(body, sha) != sha:
             body = git(repo, 'show', f'{revision}:{path}').decode('utf-8')
             changed += 1
-        # Recompute cheap derived fields to avoid trusting cached metadata.
-        meta = record_text.metadata(body)
-        headings = record_text.headings(body)
-        aliases = meta.get('aliases', [])
-        if not isinstance(aliases, list) or not all(isinstance(a, str) for a in aliases):
-            aliases = []
-            warnings.append(f'Ignored invalid aliases: {path}')
-        records[path] = {'sha': sha, 'text': body, 'title': meta.get('title') or (headings[0]['title'] if headings else path),
-                         'record_id': meta.get('record_id', ''), 'aliases': aliases,
-                         'headings': headings, 'links': record_text.links(body)}
+        records[path] = describe(path, body, sha, warnings)
     result = {'schema': SCHEMA, 'revision': revision, 'records': records,
               'files_read': changed, 'files_reused': len(records) - changed, 'warnings': warnings}
     if cache:
@@ -94,26 +98,41 @@ def words(text: str) -> set[str]:
     return set(re.findall(r'[\w-]+', text.casefold())) - stop
 
 
-def search(index: dict, query: str, limit: int = 5) -> dict:
+def search(index: dict, query: str, limit: int = 5, *, compact=False) -> dict:
     terms = words(query)
     matches = []
     for path, record in index['records'].items():
         labels = ' '.join([str(record['title']), path, str(record['record_id']), *record['aliases']])
+        label_hits = terms & words(labels)
+        candidates = []
         for section in record_text.sections(record['text']):
-            score = len(terms & words(section['text'])) + 4 * len(terms & words(labels)) + 2 * len(terms & words(section['title']))
-            if not score or not terms:
+            hits = terms & words(section['text'])
+            heading_hits = terms & words(section['title'])
+            score = len(hits) + 2 * len(heading_hits)
+            if not (score or label_hits):
                 continue
-            text = re.sub(r'\s+', ' ', section['text']).strip()
-            matches.append({'path': path, 'title': record['title'], 'record_id': record['record_id'],
-                            'section': section['title'], 'anchor': section['anchor'], 'score': score,
-                            'preview': text[:200], 'preview_is_partial': len(text) > 200})
+            item = {'path': path, 'title': record['title'], 'record_id': record['record_id'],
+                    'section': section['title'], 'anchor': section['anchor'], 'score': score}
+            if compact:
+                item['reason'] = 'heading' if heading_hits else 'text' if hits else 'label'
+            else:
+                text = re.sub(r'\s+', ' ', section['text']).strip()
+                item.update(preview=text[:200], preview_is_partial=len(text) > 200)
+            candidates.append(item)
+        if compact and candidates:
+            candidates = [max(candidates, key=lambda m: m['score'])]
+        for item in candidates:
+            item['score'] += 4 * len(label_hits)
+            matches.append(item)
     matches.sort(key=lambda m: (-m['score'], m['path'], m['anchor']))
-    return {'revision': index['revision'], 'query': query, 'matches': matches[:limit],
+    return {'revision': index['revision'], 'query': query, 'matches': matches[:limit], 'compact': compact,
             'omitted_matches': max(0, len(matches) - limit), 'warnings': index['warnings'],
             'notice': 'Previews locate evidence; use read before answering. Ranking is lexical, not a judgement of authority.'}
 
 
 def resolve_record(index: dict, name: str) -> tuple[str, dict]:
+    if not name:
+        raise ValueError('Empty record identifier')
     if name in index['records']:
         return name, index['records'][name]
     matches = [(p, r) for p, r in index['records'].items() if r['record_id'] == name]
@@ -122,58 +141,114 @@ def resolve_record(index: dict, name: str) -> tuple[str, dict]:
     return matches[0]
 
 
-def read_record(index: dict, name: str, section: str | None = None, max_chars: int = 12000, expand: bool = False) -> dict:
-    path, record = resolve_record(index, name)
+def select(record, section=None, full=False):
     parts = record_text.sections(record['text'])
     chosen = None
     if section:
         found = [h for h in record['headings'] if section in (h['title'], h['anchor'])]
-        if not found:
-            raise ValueError('Section not found; use a heading or anchor from search')
+        if len(found) != 1:
+            raise ValueError('Section not found or ambiguous. Supply a unique anchor.')
         line = found[0]['line']
         chosen = max((p for p in parts if p['line'] <= line), key=lambda p: p['line'])['anchor']
-    selected = [p for p in parts if p['title'] not in HISTORY or p['anchor'] == chosen]
-    # Unknown sections remain included: a custom heading may hold essential context.
-    # Only explicit history sections can be left out without semantic judgement.
-    blocks = [{'path': path, 'anchor': p['anchor'], 'text': p['text']} for p in selected]
-    omitted = [{'path': path, 'anchor': p['anchor'], 'reason': 'history; request this section to include it'}
-               for p in parts if p not in selected]
-    references, warnings = [], list(index['warnings'])
-    seen = {path}
-    link_index = record_text.LinkIndex({name: item['text'] for name, item in index['records'].items()})
-    for destination in record_text.links(''.join(p['text'] for p in selected), record['text']):
+    kept = [p for p in parts if full or p['title'] not in HISTORY or p['anchor'] == chosen]
+    return kept, [p for p in parts if p not in kept]
+
+
+def references_for(source, kept, records, link_index, warnings):
+    text = ''.join(p['text'] for p in kept)
+    for destination in record_text.links(text, records[source]['text']):
+        ref = {'link': destination, 'source': source}
         try:
-            target = link_index.resolve(path, destination)
+            target = link_index.resolve(source, destination)
         except ValueError as error:
-            references.append({'link': destination, 'status': str(error)})
             warnings.append(f'{error}: {destination}')
+            yield dict(ref, status=str(error))
             continue
         if target is None:
-            references.append({'link': destination, 'status': 'external; not retrieved'})
+            yield dict(ref, status='external; not retrieved')
             continue
         linked, fragment = target
-        if linked not in index['records']:
-            references.append({'link': destination, 'path': linked, 'status': 'outside indexed records or unresolved'})
-            continue
-        if fragment and fragment not in record_text.anchors(index['records'][linked]['text']):
+        ref['path'] = linked
+        if linked not in records:
+            yield dict(ref, status='outside indexed records or unresolved')
+        elif fragment and fragment not in record_text.anchors(records[linked]['text']):
             warnings.append(f'Unresolved anchor: {destination}')
-            references.append({'link': destination, 'path': linked, 'status': 'unresolved anchor'})
+            yield dict(ref, status='unresolved anchor')
+        else:
+            yield dict(ref, fragment=fragment, status='available; not retrieved')
+
+
+def read_record(index: dict, name: str, section: str | None = None, max_chars: int = 12000,
+                expand: bool = False, *, include=(), full=False) -> dict:
+    if expand and include:
+        raise ValueError('Choose full expansion or selected links')
+    path, record = resolve_record(index, name)
+    wanted = set(include)
+    if path in wanted:
+        raise ValueError('Select a different linked record')
+    records = index['records']
+    link_index = record_text.LinkIndex({p: r['text'] for p, r in records.items()})
+    selected = {path: select(record, section, full)}
+    warnings, citations = list(index['warnings']), {}
+    # Revisit only records promoted to full history. Each can grow once.
+    pending = [path]
+    while pending:
+        source = pending.pop()
+        kept, _ = selected[source]
+        citations[source] = list(references_for(source, kept, records, link_index, warnings))
+        for ref in citations[source]:
+            if 'fragment' not in ref:
+                continue
+            linked, fragment = ref['path'], ref['fragment']
+            if source == path and linked != path and (expand or linked in wanted) and linked not in selected:
+                selected[linked] = select(records[linked], full=expand or full)
+                if not expand:
+                    pending.append(linked)
+            if linked not in selected or not fragment or not selected[linked][1]:
+                continue
+            # Never treat a citation to omitted history as satisfied. An
+            # explicit HTML anchor or changed heading slug warrants a full read.
+            original = records[linked]
+            retained = ''.join(p['text'] for p in selected[linked][0])
+            if (fragment not in record_text.anchors(retained)
+                    or not any(h['anchor'] == fragment for h in original['headings'])
+                    or select(original, fragment)[1] != select(original)[1]):
+                selected[linked] = select(original, full=True)
+                if linked not in pending:
+                    pending.append(linked)
+    if wanted - selected.keys():
+        raise ValueError('Selected evidence must be a resolved direct link')
+    references = [ref for group in citations.values() for ref in group]
+    warnings = list(dict.fromkeys(warnings))
+    blocks, omitted = [], []
+    for source, (kept, skipped) in selected.items():
+        if source != path and expand:
+            blocks.append({'path': source, 'anchor': '', 'text': records[source]['text']})
             continue
-        status = 'same record' if linked == path else 'available; not retrieved'
-        if expand and linked not in seen:
-            # One hop only, including the entire evidence record to preserve qualifiers.
-            blocks.append({'path': linked, 'anchor': '', 'text': index['records'][linked]['text']})
-            seen.add(linked)
-            status = 'included in full; links inside this record are not expanded'
-        elif linked != path and linked in seen:
-            status = 'included in full; links inside this record are not expanded'
-        references.append({'link': destination, 'path': linked, 'status': status})
+        blocks.extend({'path': source, 'anchor': p['anchor'], 'text': p['text']} for p in kept)
+        # Keep original reference definitions needed by retained body text.
+        if skipped:
+            retained = ''.join(p['text'] for p in kept)
+            used = set(record_text.links(retained, records[source]['text']))
+            for line in record_text.visible_lines(''.join(p['text'] for p in skipped)):
+                match = re.match(r'^ {0,3}\[[^]\n]+\]:\s*(<[^>]+>|\S+)', line)
+                if match and match[1].strip('<>') in used:
+                    blocks.append({'path': source, 'anchor': '', 'text': '\n' + line})
+        omitted.extend({'path': source, 'anchor': p['anchor'], 'reason': 'history; request this section to include it'}
+                       for p in skipped)
     required = sum(len(b['text']) for b in blocks)
     over = required > max_chars
-    if over:
-        for reference in references:
-            if reference['status'].startswith('included'):
-                reference['status'] = 'withheld: context budget exceeded'
+    for ref in references:
+        target = ref.get('path')
+        if target in selected and 'fragment' in ref:
+            if over:
+                ref['status'] = 'withheld: context budget exceeded'
+            elif target == ref['source']:
+                ref['status'] = 'same record'
+            elif selected[target][1]:
+                ref['status'] = 'included with listed history omissions'
+            else:
+                ref['status'] = 'included in full; links inside this record are not expanded'
     return {'revision': index['revision'], 'record': path, 'record_id': record['record_id'],
             'status': 'budget_exceeded' if over else 'ready', 'required_chars': required,
             'max_chars': max_chars, 'blocks': [] if over else blocks, 'omitted_sections': omitted,
@@ -185,8 +260,15 @@ def markdown(result: dict) -> str:
     lines = [f"Revision: {result['revision']}", result['notice']]
     if 'matches' in result:
         for item in result['matches']:
+            if result.get('compact'):
+                anchor = '#' + item['anchor'] if item['anchor'] else ''
+                lines.append(f"- {item['title']} ({item['reason']}) {item['path']}{anchor}")
+                continue
             lines.extend([f"\n- [{item['title']}: {item['section']}]({item['path']}#{item['anchor']})", f"  {item['preview']}"])
-        lines.append(f"\nOther matches: {result['omitted_matches']}")
+        if result.get('compact'):
+            lines.append(f"Other records: {result['omitted_matches']}")
+        else:
+            lines.append(f"\nOther matches: {result['omitted_matches']}")
     else:
         lines.append(f"\nStatus: {result['status']}; content characters: {result['required_chars']}")
         # Keep the source and exact section addresses together, outside the evidence.
@@ -200,9 +282,31 @@ def markdown(result: dict) -> str:
         for omitted in result['omitted_sections']:
             lines.append(f"Omitted: {omitted['path']}#{omitted['anchor']} ({omitted['reason']})")
         for reference in result['references']:
-            lines.append(f"Reference: {reference['link']} ({reference['status']})")
+            origin = reference["source"]
+            label = "Reference" if origin == result["record"] else f"Reference from {origin}"
+            lines.append(f"{label}: {reference['link']} ({reference['status']})")
     lines.extend(f'Warning: {warning}' for warning in result['warnings'])
     return '\n'.join(lines) + '\n'
+
+
+def render(result, as_json=False, max_output=None):
+    """Limit the complete response, including provenance and warnings."""
+    text = (json.dumps(result, indent=2, ensure_ascii=False) + '\n') if as_json else markdown(result)
+    if max_output is None or len(text) <= max_output:
+        return text, 2 if result.get('status') == 'budget_exceeded' else 0
+    sizes = {}
+    for block in result.get('blocks', []):
+        sizes[block['path']] = sizes.get(block['path'], 0) + len(block['text'])
+    refusal = {'status': 'budget_exceeded', 'required_output_chars': len(text),
+               'revision': result['revision'], 'notice': 'No evidence returned. Read separately or raise the limit.'}
+    if sizes:
+        refusal['largest_record'] = max(sizes, key=sizes.get)
+    for key in ('largest_record', 'notice', 'revision', 'required_output_chars', 'status'):
+        report = json.dumps(refusal, ensure_ascii=False) + '\n'
+        if len(report) <= max_output:
+            return report, 2
+        refusal.pop(key, None)
+    return '', 2
 
 
 def main(argv=None) -> int:
@@ -214,20 +318,32 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest='command', required=True)
     find = sub.add_parser('search')
     find.add_argument('query')
+    find.add_argument('--compact', action='store_true', help='Rank distinct records without previews')
+    find.add_argument('--max-output-chars', type=int)
     find.add_argument('--limit', type=int, default=5)
     read = sub.add_parser('read')
     read.add_argument('record')
     read.add_argument('--section')
     read.add_argument('--max-chars', type=int, default=12000)
-    read.add_argument('--expand', action='store_true', help='Include directly linked local records in full, one hop only')
+    read.add_argument('--max-output-chars', type=int)
+    read.add_argument('--full', action='store_true', help='Include all history for the requested records')
+    links = read.add_mutually_exclusive_group()
+    links.add_argument('--include', action='append', default=[], metavar='PATH', help='Read a linked record with current context')
+    links.add_argument('--expand', action='store_true', help='Include directly linked local records in full, one hop only')
     args = parser.parse_args(argv)
     try:
-        if getattr(args, 'limit', 1) < 1 or getattr(args, 'max_chars', 1) < 1:
+        if (getattr(args, 'limit', 1) < 1 or getattr(args, 'max_chars', 1) < 1
+                or (args.max_output_chars is not None and args.max_output_chars < 1)):
             raise ValueError('Limits must be positive')
         index = build_index(args.repo.resolve(), args.ref, not args.no_cache)
-        result = search(index, args.query, args.limit) if args.command == 'search' else read_record(index, args.record, args.section, args.max_chars, args.expand)
-        print(json.dumps(result, indent=2, ensure_ascii=False) if args.json else markdown(result), end='\n')
-        return 2 if result.get('status') == 'budget_exceeded' else 0
+        if args.command == 'search':
+            result = search(index, args.query, args.limit, compact=args.compact)
+        else:
+            result = read_record(index, args.record, args.section, args.max_chars,
+                                 args.expand, include=args.include, full=args.full)
+        text, status = render(result, args.json, args.max_output_chars)
+        sys.stdout.write(text)
+        return status
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         print(f'Retrieval failed: {error}', file=sys.stderr)
         return 1

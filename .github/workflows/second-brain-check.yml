@@ -48,7 +48,9 @@ jobs:
         run: |
           if [ -d 3.add-ons/knowledge-retrieval ]; then
             python -m unittest discover -s 3.add-ons/knowledge-retrieval -p 'test_*.py'
-            python 3.add-ons/knowledge-retrieval/benchmark.py
+            set -o pipefail
+            python 2.core/scripts/task_context.py --ref "$(git rev-parse HEAD)" --sizes read |
+              python 3.add-ons/knowledge-retrieval/benchmark.py --instruction-sizes
           fi
       - name: Validate browser data generation
         run: |
