@@ -29,3 +29,20 @@ For authorised upstream reads, resolve these values with GitHub repository,
 commit and file lookups. An inaccessible repository or commit is an input
 failure to report to Core. Do not substitute another revision. Updating the
 record and determining whether a sync is complete remain governed by Core.
+
+## Preview an upgrade
+
+From a clean instance checkout with a verified, committed baseline, point the
+adapter at a separate trusted local clone of the recorded upstream. Ensure
+both revisions are available there. For example, with a sibling clone named
+`scaffold`, inspect the intended target before running the preview.
+
+```bash
+target=$(git -C ../scaffold rev-parse --verify HEAD)
+python 1.plugins/github/scripts/preview_sync.py --dry-run --upstream ../scaffold --target "$target"
+```
+
+The adapter checks the clone's HTTPS or SSH origin against the recorded
+repository and supplies the committed baseline and protected paths to
+[Core](../../2.core/system/source-control-policy.md#architecture-synchronisation).
+An origin match alone cannot authenticate a clone. No fetch is performed.

@@ -23,19 +23,18 @@ AI agents must first read [`AGENTS.md`](AGENTS.md) and follow [`2.core/CONTRACT.
 
 ## Prerequisites
 
-* **Python 3**
-* **Node.js 22.13.0 or later**
-* **npm**
-* **Git**
-
-Confirm they are available with:
+Core requires Git and Python 3.10 or later with pip. Check both before setup.
 
 ```bash
 python --version
-node --version
-npm --version
 git --version
 ```
+
+Only the optional Browser explorer needs Node.js 22.13.0 or later and npm.
+For a Python-only installation use `python setup.py --core-only`. This keeps the
+supplied files, skips Node.js checks and npm installation, and still offers
+Core dependencies and commit hooks. You can also omit the entire `3.add-ons/`
+directory from a new copy. Skip step 4 if the skill catalogue is absent.
 
 On systems where Python 3 is exposed as `python3`, use that command instead.
 
@@ -51,8 +50,8 @@ It adds `origin` only if absent, refuses a conflicting remote or dirty checkout,
 and never creates a hosted repository, verifies visibility, changes an existing
 branch, commits, pushes or stores credentials.
 
-Dependency and hook installation is offered by default. It requires Python with
-pip, Git, and Node.js 22.13.0 or later with npm. Use a Python virtual environment
+The default installation includes the explorer when its directory is present.
+Use a Python virtual environment
 if your system restricts pip installation. You can decline installation and follow
 the manual steps below and install dependencies using the [local checks](README.md#local-checks).
 If installation fails after configuration, inspect the diff and finish installation

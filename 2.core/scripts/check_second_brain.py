@@ -75,9 +75,6 @@ ARCHITECTURE_REQUIRED_FILES = (
     PLUGINS / "plugin-registry.json",
     PLUGINS / "portability-markers.json",
     PLUGINS / "root-shims.json",
-    ADDONS / "README.md",
-    ADDONS / "AGENTS.md",
-    ADDONS / "CONTRACT.md",
 )
 ARCHITECTURE_REQUIRED_DIRS = (
     "assets/images",
@@ -88,7 +85,6 @@ ARCHITECTURE_REQUIRED_DIRS = (
     "2.core/themes",
     "2.core/archive",
     "1.plugins",
-    "3.add-ons",
 )
 ALLOWED_TOP_LEVEL = {
     # Optional, provider-neutral setup, development and security entry points.
@@ -916,6 +912,20 @@ def frontmatter_types(path):
     return None
 
 
+def optional_navigation(source: Path, target: Path) -> bool:
+    """Only scaffold navigation may advertise an absent extension."""
+    if source not in {ROOT / "README.md", ROOT / "SETUP.md", CORE / "README.md",
+                      INDEX, ADDONS / "README.md"} or not target.is_relative_to(ADDONS):
+        return False
+    parts = target.relative_to(ADDONS).parts
+    if parts == ("README.md",):
+        return not ADDONS.exists()
+    return (parts in {("browser-explorer", "README.md"), ("skills", "README.md"),
+                      ("knowledge-retrieval", "README.md"),
+                      ("skills", "catalogue", "work-with-second-brain-architecture")}
+            and not (ADDONS / parts[0]).exists())
+
+
 def orphaned_notes(markdown_files, index):
     # Navigation/index pages, system material, raw sources and teaching examples
     # cannot disguise an isolated live note merely by listing it.
@@ -1115,6 +1125,8 @@ def main(argv: list[str] | None = None) -> int:
     retired: set[str] = set()
     plugin_registry = load_plugin_registry(errors, retired)
 
+    if ADDONS.exists():
+        configured_files += (ADDONS / "README.md", ADDONS / "AGENTS.md", ADDONS / "CONTRACT.md")
     for path in (*ARCHITECTURE_REQUIRED_FILES, *configured_files):
         if not path.is_file():
             errors.append(f"Missing required file: {path.relative_to(ROOT)}")
@@ -1149,7 +1161,7 @@ def main(argv: list[str] | None = None) -> int:
     check_theme_link_reciprocity(errors, markdown_files)
     check_record_links(errors, markdown_files)
     check_transactions(errors, markdown_files, public_scaffold=args.public_scaffold)
-    index_text = INDEX.read_text(encoding="utf-8") if INDEX.exists() else ""
+    indexed = resolved_local_links(INDEX, link_index) if INDEX.is_file() else set()
 
     for path in markdown_files:
         relative = path.relative_to(ROOT)
@@ -1167,41 +1179,28 @@ def main(argv: list[str] | None = None) -> int:
         if path.is_relative_to(CORE / "knowledge") or path.is_relative_to(CORE / "sources/notes"):
             if not has_frontmatter(path):
                 errors.append(f"Missing YAML frontmatter: {relative}")
-            core_relative = path.relative_to(CORE).as_posix()
-            if core_relative not in index_text:
-                errors.append(f"Page not listed in 2.core/index.md: {core_relative}")
+            if path.resolve() not in indexed:
+                errors.append(f"Page not listed in 2.core/index.md: {path.relative_to(CORE)}")
 
         if path.is_relative_to(CORE / "themes"):
             if not has_frontmatter(path):
                 errors.append(f"Missing YAML frontmatter: {relative}")
-            core_relative = path.relative_to(CORE).as_posix()
-            if path.name != "index.md" and core_relative not in index_text:
-                errors.append(f"Theme not listed in 2.core/index.md: {core_relative}")
-
-        if path.is_relative_to(CORE / "knowledge"):
-            text = path.read_text(encoding="utf-8")
-            if "## Current state" not in text:
-                errors.append(f"Missing Current state section: {relative}")
-            if "## Event log" not in text:
-                errors.append(f"Missing Event log section: {relative}")
-            if re.search(r"^type:\s*decision\s*$", text, re.MULTILINE):
-                for section in (
-                    "## Question",
-                    "## Options considered",
-                    "## Decision",
-                    "## Review plan",
-                    "## Outcome review",
-                ):
-                    if section not in text:
-                        errors.append(f"Decision record missing {section}: {relative}")
-
-        if path == CORE / "memory/core.md":
-            text = path.read_text(encoding="utf-8")
-            if "## Current state" not in text:
-                errors.append("2.core/memory/core.md is missing its Current state section")
+            if path.name != "index.md" and path.resolve() not in indexed:
+                errors.append(f"Theme not listed in 2.core/index.md: {path.relative_to(CORE)}")
 
         if path.is_relative_to(CORE / "knowledge") or path.is_relative_to(CORE / "memory"):
-            text = path.read_text(encoding="utf-8")
+            headings = {h["title"] for h in record_text.headings(text) if h["level"] == 2}
+            if path.is_relative_to(CORE / "knowledge"):
+                for title in ("Current state", "Event log"):
+                    if title not in headings:
+                        errors.append(f"Missing {title} section: {relative}")
+                if record_text.metadata(text).get("type") == "decision":
+                    for title in ("Question", "Options considered", "Decision", "Review plan", "Outcome review"):
+                        if title not in headings:
+                            errors.append(f"Decision record missing ## {title}: {relative}")
+            elif path == CORE / "memory/core.md" and "Current state" not in headings:
+                errors.append("2.core/memory/core.md is missing its Current state section")
+
             for kind, entry_id, line_number, block in memory_entries(text):
                 location = Path(f"{relative}:{line_number}")
                 if kind == "state":
@@ -1228,7 +1227,7 @@ def main(argv: list[str] | None = None) -> int:
             except ValueError:
                 errors.append(f"Link leaves repository: {relative} -> {target}")
                 continue
-            if not resolved.exists():
+            if not resolved.exists() and not optional_navigation(path, resolved):
                 errors.append(f"Broken link: {relative} -> {target}")
 
     for state_id, locations in sorted(state_locations.items()):

@@ -85,6 +85,25 @@ for each private copy; each private instance maintains its own value.
    only when the validated transaction reaches the canonical default branch.
    Do not advance it for a failed validation or an unfinished sync.
 
+### Read-only upgrade preview
+
+Use the hosting Plugin's preview adapter when available. For other hosts,
+supply the verified full upstream commit IDs from step 1 directly to
+`python 2.core/scripts/architecture_sync.py --dry-run --upstream PATH --baseline BASE --target TARGET`.
+Use a clean checkout of the intended instance revision and a separate local
+upstream repository. The tool compares committed paths, modes and object IDs.
+It never applies changes, advances a baseline or grants approval.
+
+The JSON report identifies all three revisions. It counts instance-only files
+without naming them. It lists upstream paths with changes on either side,
+including local adaptations, additions, updates, previously applied changes,
+conflicts and deletions. Renames appear as deletion and addition. Review
+these pairs together. Preserve instance-owned paths and review Plugin changes
+against local configuration. Keep reports private. Exit 1 indicates conflicts,
+2 indicates invalid inputs or unavailable history, and 0 indicates a completed
+comparison without detected conflicts. Always review the report against prior
+adaptations and exclusions before proceeding with steps 2–5.
+
 Replacing the upstream location requires an explicitly reconciled new baseline;
 do not reuse a commit ID against a different source. Keep public architecture
 maintenance separate from private instance sync history and follow the

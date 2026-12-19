@@ -32,7 +32,17 @@ jobs:
               github.event.repository.visibility == 'public' && '--public-scaffold' || '' }}
       - name: Test public architecture baseline updater
         run: node --test 1.plugins/github/scripts/update-architecture-sync.test.cjs
-      - name: Test deterministic freshness scanner
+      - name: Test the GitHub preview adapter
+        run: python -m unittest discover -s 1.plugins/github/scripts -p 'test_preview_sync.py'
+      - name: Validate a copy without Add-ons
+        run: |
+          minimal=$(mktemp -d)
+          git archive HEAD -- . ':(exclude)3.add-ons' | tar -x -C "$minimal"
+          test ! -e "$minimal/3.add-ons"
+          cd "$minimal"
+          python 2.core/scripts/check_second_brain.py
+          python setup.py --check-explorer
+      - name: Run Core tests
         run: python -m unittest discover -s 2.core/scripts -p 'test_*.py'
       - name: Test optional knowledge retrieval
         run: |
@@ -42,6 +52,7 @@ jobs:
           fi
       - name: Validate browser data generation
         run: |
+          if [ ! -d 3.add-ons/browser-explorer ]; then exit 0; fi
           npm --prefix 3.add-ons/browser-explorer ci --no-audit --no-fund
           node 3.add-ons/browser-explorer/scripts/build-brain-data.mjs
           node --test 3.add-ons/browser-explorer/tests/brain-data.test.mjs

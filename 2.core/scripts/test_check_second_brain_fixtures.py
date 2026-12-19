@@ -126,7 +126,7 @@ class ValidatorFixture:
         path = self.write(f"2.core/knowledge/{name}.md", content)
         index = self.core / "index.md"
         index.write_text(
-            index.read_text(encoding="utf-8") + f"\n- knowledge/{name}.md\n",
+            index.read_text(encoding="utf-8") + f"\n- [{name}](knowledge/{name}.md)\n",
             encoding="utf-8",
         )
         return path
@@ -191,6 +191,39 @@ class ValidatorRepositoryFixtureTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('Warning: Orphaned note', result.stdout)
         self.assertEqual(fixture.run('--strict-orphans').returncode, 1)
+
+    def test_index_requires_a_resolved_link(self):
+        fixture = self.with_fixture()
+        note = fixture.add_knowledge("sample", "## Current state {#now}\n## Event log")
+        note.write_text(note.read_text().replace("title: sample", "title: Sample title\naliases: [Alternative]"))
+        for link in ("[[Sample title]]", "[[Alternative#now|Example]]", "[Sample][id]\n\n[id]: knowledge/sample.md"):
+            fixture.write("2.core/index.md", link)
+            result = fixture.run()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        fixture.write("2.core/index.md", "knowledge/sample.md\n`[[Alternative]]`")
+        self.assert_failure_contains(fixture, "Page not listed")
+
+    def test_only_real_level_two_headings_count(self):
+        fixture = self.with_fixture()
+        fixture.add_knowledge("sample", "~~~\n## Current state\n~~~\n### Current state\n## Event log example")
+        self.assert_failure_contains(fixture, "Missing Current state section")
+        self.assert_failure_contains(fixture, "Missing Event log section")
+
+    def test_decision_type_comes_from_metadata(self):
+        fixture = self.with_fixture()
+        note = fixture.add_knowledge("sample", "## Current state\n## Event log\ntype: decision")
+        self.assertEqual(fixture.run().returncode, 0)
+        note.write_text(note.read_text().replace("type: knowledge", 'type: "decision"').replace("type: decision", ""))
+        self.assert_failure_contains(fixture, "Decision record missing ## Question")
+
+    def test_optional_navigation_does_not_hide_broken_links(self):
+        fixture = self.with_fixture()
+        fixture.write("README.md", "[Explorer](3.add-ons/browser-explorer/README.md)")
+        self.assertEqual(fixture.run().returncode, 0)
+        fixture.write("3.add-ons/browser-explorer/other.md")
+        self.assert_failure_contains(fixture, "Broken link:")
+        fixture.write("README.md", "[Missing](3.add-ons/unknown/README.md)")
+        self.assert_failure_contains(fixture, "Broken link:")
 
     def test_bad_yaml_and_missing_wikilinks_fail(self):
         fixture = self.with_fixture()
@@ -418,7 +451,7 @@ class ValidatorRepositoryFixtureTests(unittest.TestCase):
                 if "/sources/notes/" in relative:
                     body = ("---\ntitle: Synthetic\ntype: source-note\nupdated: 2026-01-01\n---\n"
                             "- Source kind: direct\n- Original source: https://example.test/fixture\n" + body)
-                    fixture.write("2.core/index.md", "sources/notes/synthetic.md\n")
+                    fixture.write("2.core/index.md", "[Note](sources/notes/synthetic.md)\n")
                 fixture.write(relative, body)
                 self.assert_failure_contains(fixture, "Missing Activity Log entry")
                 fixture.write("2.core/system/activity-log.md", self.transaction_log(paths=relative))

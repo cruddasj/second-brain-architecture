@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      installed: ${{ steps.explorer.outputs.installed }}
     env:
       NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
       NEXT_TELEMETRY_DISABLED: '1'
@@ -24,26 +26,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # The latest explorer change can predate the deployment commit.
+      - id: explorer
+        run: |
+          if [ -d 3.add-ons/browser-explorer ]; then echo "installed=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.explorer.outputs.installed == 'true'
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: 3.add-ons/browser-explorer/package-lock.json
       - run: npm ci --no-audit --no-fund
+        if: steps.explorer.outputs.installed == 'true'
         working-directory: 3.add-ons/browser-explorer
       - run: npx playwright install --with-deps chromium
+        if: steps.explorer.outputs.installed == 'true'
         working-directory: 3.add-ons/browser-explorer
       - run: npm test
+        if: steps.explorer.outputs.installed == 'true'
         working-directory: 3.add-ons/browser-explorer
       - run: node --test 1.plugins/github/browser-explorer/adapter.test.mjs
+        if: steps.explorer.outputs.installed == 'true'
       - run: node --test --test-name-pattern='installed shell' 1.plugins/github/browser-explorer/browser.test.mjs
+        if: steps.explorer.outputs.installed == 'true'
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: steps.explorer.outputs.installed == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: 3.add-ons/browser-explorer/out
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: needs.build.outputs.installed == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
