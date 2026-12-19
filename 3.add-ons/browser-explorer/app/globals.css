@@ -239,7 +239,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .markdown-content h4, .markdown-content h5, .markdown-content h6 { margin: 28px 0 10px; font-size: 18px; }
 .markdown-content p { margin: 0 0 20px; }
 .markdown-content a { color: var(--primary); font-weight: 600; }
-.record-shell a, .markdown-file-link strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.record-shell a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .record-shell time {
   display: inline-flex;
   align-items: center;
@@ -356,9 +356,12 @@ body:has(.brain-shell) { overflow: hidden; }
 .folder-control::after { content: ""; width: 8px; height: 8px; border: solid var(--primary); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 details[open] > .folder-control::after { transform: rotate(135deg); }
 .markdown-file-link { display: flex; align-items: center; gap: 12px; margin: 3px 0; padding: 10px 12px; border: 1px solid transparent; border-radius: 12px; color: var(--text); text-decoration: none; }
-.markdown-file-link:hover { border-color: var(--primary); background: var(--surface-2); }
+@media (hover: hover) {
+  .markdown-file-link:hover { background: var(--surface-2); }
+}
 .markdown-file-link > i { color: var(--primary); }
-.markdown-file-link span { display: grid; gap: 3px; min-width: 0; }
+.markdown-file-link span { position: relative; display: grid; gap: 3px; min-width: 0; flex: 1; }
+.markdown-file-link span::after { content: ""; position: absolute; inset-inline: 0; top: calc(100% + 10px); height: 1px; background: color-mix(in srgb, var(--text) 18%, transparent); }
 .markdown-file-link small { overflow: hidden; color: var(--muted); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .reader-state { padding: 34px; border: 1px dashed var(--line); border-radius: 18px; color: var(--muted); text-align: center; }
 .reader-state h3 { margin-top: 0; color: var(--text); }
