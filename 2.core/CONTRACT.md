@@ -168,3 +168,20 @@ wikilinks record-structure-policy wikilinks
 orphans record-structure-policy orphan-checks
 validation source-control-policy validator-coverage
 ```
+
+## Agent interoperability
+
+Use the [versioned operation types](scripts/agent_interface.py) for adapter
+exchange. Generate JSON Schema with `python 2.core/scripts/agent_interface.py --schema`.
+Use the routine index above with [task context](scripts/task-context.md) for the
+instruction manifest. If the required instructions cannot be verified, disable
+writes. Treat model output as a proposal and follow the existing save workflow.
+Apply [generation provenance](system/record-structure-policy.md#validated-frontmatter)
+when creating generated records.
+
+Never commit embeddings, vectors or derived search indexes. Keep them private,
+ignored and disposable. Rebuild from the selected Markdown snapshot after
+a model or chunking change. A vector implementation must keep a local
+`index-manifest.json` with model, dimension, chunking version and source revision,
+reject mismatches and demonstrate a second model rebuild before adoption.
+The [offline drill](scripts/provider_exit_check.py) exercises available readers.

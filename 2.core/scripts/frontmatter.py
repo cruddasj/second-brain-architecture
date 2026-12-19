@@ -50,12 +50,28 @@ def read_frontmatter(text):
     return result
 
 
+class Generation(BaseModel):
+    model_config = ConfigDict(strict=True, extra='forbid')
+    plugin_id: str = Field(pattern=r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+    model_id: str = Field(pattern=r'^m[0-9]+$')
+    template: str = Field(pattern=r'^[a-z][a-z0-9-]*/v[1-9][0-9]*$')
+    generated_on: str = Field(pattern=r'^\d{4}-\d{2}-\d{2}$')
+
+    @field_validator('generated_on')
+    @classmethod
+    def valid_date(cls, value):
+        date.fromisoformat(value)
+        return value
+
+
 class RecordMetadata(BaseModel):
     model_config = ConfigDict(strict=True, extra='forbid')
     title: str = Field(min_length=1)
     type: Literal['knowledge', 'decision', 'source-note', 'memory', 'theme', 'index']
     updated: str
     record_id: str = Field(default=None, pattern=r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+    origin: Literal['generated', 'human'] = Field(default=None)
+    generated_by: Generation = Field(default=None)
     aliases: list[str] = Field(default_factory=list)
 
     @field_validator('title')
@@ -81,7 +97,7 @@ class RecordMetadata(BaseModel):
         return values
 
 
-def validate_frontmatter(text, allowed_types):
+def validate_frontmatter(text, allowed_types, manifests=None, retired=()):
     try:
         data = read_frontmatter(text)
         if data is None:
@@ -91,6 +107,13 @@ def validate_frontmatter(text, allowed_types):
         if data.get('type') == 'theme':
             data.pop('slug', None)
         record = RecordMetadata.model_validate(data)
+        generation = record.generated_by
+        if (record.origin == 'generated') != bool(generation):
+            return ['generated origin and generated_by must appear together']
+        if generation and manifests is not None and generation.plugin_id not in retired:
+            adapter = manifests.get(generation.plugin_id)
+            if not adapter or generation.model_id not in adapter.models:
+                return ['unknown generation adapter or model ID']
         if record.type not in allowed_types:
             return [f'type must be one of: {", ".join(sorted(allowed_types))}']
         return []

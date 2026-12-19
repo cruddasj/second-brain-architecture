@@ -80,3 +80,6 @@ their adapter directories. It contains no account identifiers, credentials or
 personal configuration.
 
 Provider-specific content stays inside its Plugin. Portable findings belong in [Core design research](../2.core/docs/research.md).
+
+See [adapter conformance and migration](portability.md) for the required
+manifest, the local and hosted reference adapters and the offline exit drill.

@@ -83,6 +83,8 @@ class ValidatorFixture:
             "2.core/scripts/check_second_brain.py",
             Path(check.__file__).read_text(encoding="utf-8"),
         )
+        for script in ("agent_interface.py", "task_context.py"):
+            self.write("2.core/scripts/" + script, Path(check.__file__).with_name(script).read_text())
         self.write("2.core/scripts/audit_freshness.py")
         self.write("2.core/scripts/record_text.py", Path(check.record_text.__file__).read_text(encoding="utf-8"))
         self.write("2.core/scripts/frontmatter.py", (Path(check.__file__).parent / 'frontmatter.py').read_text(encoding='utf-8'))

@@ -29,6 +29,11 @@ class HealthcheckTests(unittest.TestCase):
         self.write("1.plugins/plugin-registry.json", json.dumps({
             "plugins": [{"id": PLUGIN_ID, "path": "hosting"}]}))
         self.write("1.plugins/hosting/README.md", f"# Synthetic hosting adapter\nPlugin ID: {PLUGIN_ID}\n")
+        self.write("1.plugins/hosting/capabilities.json", json.dumps({
+            "version": "1", "operations": {}, "tasks": [], "models": {},
+            "validation": False, "scheduling": False, "data_policy": {
+                "retention": "unknown", "training_use": "unknown", "regions": ["unknown"],
+                "max_context_chars": 0, "scope": "disabled"}}))
         self.write("1.plugins/hosting/repository.md", "- Canonical remote: `https://example.invalid/brain`\n- Default branch: `main`\n")
         self.write(".gitignore", (ROOT / ".gitignore").read_text())
         self.write(".pre-commit-config.yaml", (ROOT / ".pre-commit-config.yaml").read_text())

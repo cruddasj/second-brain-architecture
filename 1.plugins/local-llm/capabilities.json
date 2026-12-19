@@ -1,0 +1,21 @@
+{
+  "version": "1",
+  "operations": {
+    "core.run_task": "/api/chat"
+  },
+  "tasks": [
+    "answer"
+  ],
+  "validation": false,
+  "scheduling": false,
+  "models": {},
+  "data_policy": {
+    "retention": "unknown",
+    "training_use": "unknown",
+    "regions": [
+      "unknown"
+    ],
+    "max_context_chars": 4096,
+    "scope": "synthetic"
+  }
+}
