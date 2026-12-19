@@ -35,9 +35,22 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: 3.add-ons/browser-explorer/package-lock.json
-      - run: npm ci --no-audit --no-fund
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.explorer.outputs.installed == 'true' && github.repository == 'cruddasj/second-brain-architecture' && github.event.repository.visibility == 'public'
+        with:
+          path: 3.add-ons/browser-explorer/.next/cache/turbopack
+          key: ${{ runner.os }}-explorer-${{ hashFiles('3.add-ons/browser-explorer/package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-explorer-${{ hashFiles('3.add-ons/browser-explorer/package-lock.json') }}-
+      - run: npm ci --strict-peer-deps --no-audit --no-fund
         if: steps.explorer.outputs.installed == 'true'
         working-directory: 3.add-ons/browser-explorer
+      - name: Check explorer dependencies and lint
+        if: steps.explorer.outputs.installed == 'true'
+        working-directory: 3.add-ons/browser-explorer
+        run: |
+          npm audit --include=dev --audit-level=critical
+          npm run lint -- --max-warnings=0
       - run: npx playwright install --with-deps chromium
         if: steps.explorer.outputs.installed == 'true'
         working-directory: 3.add-ons/browser-explorer

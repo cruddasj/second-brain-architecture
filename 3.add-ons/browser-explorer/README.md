@@ -114,10 +114,17 @@ web images load only when you choose to contact the named site.
 ## Checks
 
 ```bash
-npm run lint
+npm audit --include=dev --audit-level=critical
+npm run lint -- --max-warnings=0
 npx playwright install chromium
 npm test
 ```
+
+The native TypeScript compiler is installed alongside the TypeScript 6 API
+required by the framework tooling. Three lint plugins still declare peer
+support only through ESLint 9. The version-specific overrides use the project
+ESLint with the rule adapters in `eslint.config.mjs`. Recheck these overrides
+when upgrading the plugins and remove them as each gains ESLint 10 support.
 
 On Linux, use `npx playwright install --with-deps chromium` if system libraries
 are missing. For Core validation, install Python 3 first.
