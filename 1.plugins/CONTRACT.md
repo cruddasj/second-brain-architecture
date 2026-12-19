@@ -71,3 +71,11 @@ document how to select one file and read it by stable ID across sessions.
 Report identity, current content, coverage and available revision evidence.
 Distinguish denied access, missing files, unsupported formats and incomplete
 or stale results. Map these capabilities to actual authorised tools.
+
+## Adapter interface
+
+Every registered Plugin supplies a versioned `capabilities.json` including
+the operation mapping and data policy. See [preflight and migration](portability.md).
+The [Core interface](../2.core/scripts/agent_interface.py) defines the types.
+Declare only supported operations. Omission means unsupported. Keep adapter
+instructions as pointers to the Core routes. Never copy Core policy headings.

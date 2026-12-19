@@ -2,6 +2,8 @@
 name: Second-brain check
 
 on:
+  schedule:
+    - cron: "17 6 1 1,4,7,10 *"
   pull_request:
   push:
     branches: [main, public-release]
@@ -58,3 +60,10 @@ jobs:
           npm --prefix 3.add-ons/browser-explorer ci --no-audit --no-fund
           node 3.add-ons/browser-explorer/scripts/build-brain-data.mjs
           node --test 3.add-ons/browser-explorer/tests/brain-data.test.mjs
+      - name: Exercise synthetic adapter switch
+        run: |
+          if [ -f 1.plugins/local-llm/capabilities.json ] && [ -f 1.plugins/openai-compatible/capabilities.json ]; then
+            python 1.plugins/switch_test.py
+          fi
+      - name: Validate an offline copy without active adapters
+        run: python 2.core/scripts/provider_exit_check.py

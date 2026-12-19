@@ -16,6 +16,14 @@
     {
       "id": "9450ddf6-2dfe-4e3a-880d-283435da5204",
       "path": "openai"
+    },
+    {
+      "id": "68ddf434-6d60-4e47-ae0d-3fc5fb1a445c",
+      "path": "local-llm"
+    },
+    {
+      "id": "41ba55c4-e389-4708-b851-48d9632cbf0a",
+      "path": "openai-compatible"
     }
   ]
 }

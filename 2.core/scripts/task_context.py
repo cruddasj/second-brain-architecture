@@ -124,7 +124,7 @@ def receipt(repo, revision, plan):
 def render(repo, revision, tasks, visible=None, manifest=False):
     plan, files = snapshot(repo, revision, tasks)
     if manifest:
-        return json.dumps({"revision": revision, "instructions": plan}, separators=(",", ":"))
+        return json.dumps({"version": "1", "tasks": sorted(tasks), "revision": revision, "instructions": plan}, separators=(",", ":"))
     previous = []
     if visible:
         old = visible.partition(".")[0]

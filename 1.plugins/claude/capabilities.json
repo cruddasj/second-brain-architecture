@@ -1,0 +1,27 @@
+{
+  "version": "1",
+  "operations": {
+    "core.search": "search tracked records",
+    "core.get_context": "read pinned files",
+    "core.run_task": "checkout session",
+    "core.propose_change": "reviewable patch",
+    "core.persist_change": "validated repository update"
+  },
+  "tasks": [
+    "answer",
+    "summarise",
+    "extract"
+  ],
+  "validation": true,
+  "scheduling": false,
+  "models": {},
+  "data_policy": {
+    "retention": "unknown",
+    "training_use": "unknown",
+    "regions": [
+      "unknown"
+    ],
+    "max_context_chars": 0,
+    "scope": "disabled"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "version": "1",
+  "operations": {
+    "core.run_task": "supplied text",
+    "core.propose_change": "reviewable patch"
+  },
+  "tasks": [
+    "answer",
+    "summarise",
+    "extract"
+  ],
+  "validation": false,
+  "scheduling": false,
+  "models": {},
+  "data_policy": {
+    "retention": "unknown",
+    "training_use": "unknown",
+    "regions": [
+      "unknown"
+    ],
+    "max_context_chars": 0,
+    "scope": "disabled"
+  }
+}

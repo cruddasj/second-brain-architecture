@@ -21,6 +21,7 @@ import posixpath
 sys.dont_write_bytecode = True
 VALIDATOR_IMPORT_ERROR = None
 try:
+    import agent_interface
     import record_text
     from frontmatter import validate_frontmatter
 except ImportError as error:
@@ -155,6 +156,7 @@ PORTABILITY_SCAN_EXCLUSIONS = {
     CORE / "system/activity-log.md",
 }
 CORE_PORTABILITY_SCAN_ROOTS = (
+    CORE / "scripts",
     CORE / "README.md",
     CORE / "AGENTS.md",
     CORE / "CONTRACT.md",
@@ -1148,6 +1150,15 @@ def main(argv: list[str] | None = None) -> int:
 
     check_root_shims(errors, root_shims)
     check_plugin_registry(errors, plugin_registry)
+    manifests = agent_interface.check_plugins(ROOT, plugin_registry, errors)
+    if (ROOT / ".git").exists():
+        try:
+            tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+            for name in tracked:
+                if agent_interface.disposable(name):
+                    errors.append(f"Tracked disposable index: {name}")
+        except (OSError, UnicodeError, subprocess.CalledProcessError):
+            errors.append("Could not verify tracked index artefacts")
     check_raw_source_formats(errors)
     check_source_note_references(errors, plugin_registry, retired=retired)
     check_contract_entry_points(errors)
@@ -1168,7 +1179,7 @@ def main(argv: list[str] | None = None) -> int:
         text = path.read_text(encoding='utf-8')
         allowed_types = frontmatter_types(path)
         if allowed_types:
-            errors.extend(f'Frontmatter {relative}: {issue}' for issue in validate_frontmatter(text, allowed_types))
+            errors.extend(f'Frontmatter {relative}: {issue}' for issue in validate_frontmatter(text, allowed_types, manifests, retired))
         for destination in record_text.links(text):
             if destination.startswith('[['):
                 try:

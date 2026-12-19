@@ -78,6 +78,29 @@ safe YAML parsing and strict Pydantic types. Install its dependencies using
 | `updated` | Required valid calendar date in `YYYY-MM-DD` form, quoted or unquoted |
 | `record_id` | Lowercase UUIDv4 when present; new records still require it under the identity policy above |
 | `aliases` | Optional list of unique, nonblank strings |
+| `origin` | Required for new generated records as `generated`. Optional `human` for human authorship |
+| `generated_by` | Required exactly for generated origin. Use the mapping below |
+
+For a new AI-authored synthesis preserve generation metadata alongside normal
+source and transaction evidence. Never assign model authorship to a user's
+own fact just because a tool recorded it. Do not infer authorship for legacy
+records. Block a generated save if the actual model or template is unknown.
+
+```yaml
+origin: generated
+generated_by:
+  plugin_id: be09bf04-fddb-4cc2-b099-dc2559d842cf
+  model_id: m1
+  template: summarise/v1
+  generated_on: 2030-01-01
+```
+
+This example is synthetic. Use the registered adapter UUID and its immutable
+model key, a neutral versioned template ID and the actual generation date.
+Keep provider and model names in the Plugin. Preserve existing references to
+retired adapters for audit only. Review affected records by UUID before any
+separately authorised regeneration. Validation cannot infer missing authorship
+from prose or verify a model when its adapter has retired.
 
 Older records may contain `dashboard` or a theme `slug`. These retired keys
 have no effect on visibility, identity or routing. Omit them from new records.

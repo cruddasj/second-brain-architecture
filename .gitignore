@@ -45,3 +45,13 @@ yarn-error.log*
 !2.core/sources/raw/**/*.[rR][tT][fF]
 !2.core/sources/raw/**/*.[mM][dD]
 !2.core/sources/raw/.gitkeep
+
+# Disposable search artefacts
+*.faiss
+*.hnsw
+*.npy
+*.npz
+*.vec
+*.ann
+embeddings.json*
+vectors.json*
