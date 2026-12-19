@@ -116,6 +116,10 @@ GitHub-specific behaviour belongs in the GitHub Plugin and can be replaced by an
 
 ## 3. Connect an AI provider or external system
 
+For files kept with a cloud storage provider, follow the
+[manual walkthrough](1.plugins/examples/external-file-reference/README.md) or use the
+[AI setup prompt](1.plugins/examples/external-file-reference/agent-setup-prompt.md).
+
 The Plugin framework defines how provider-specific and system-specific integrations should connect to Core.
 
 Implementations belong under:
@@ -181,6 +185,8 @@ Install it using your AI tool's normal skill mechanism.
 The skill routes to the repository's `AGENTS.md` files and task-specific contract sections. It does not copy or replace their operating rules. Bundling the source does not install or adopt it for an instance; record those steps only when they actually happen.
 
 ## 5. Add your first useful knowledge
+
+To start with an external file, use the [reference setup in step 3](#3-connect-an-ai-provider-or-external-system).
 
 Do not try to populate an entire second brain at once.
 

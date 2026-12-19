@@ -135,7 +135,7 @@ UUID4_PATTERN = re.compile(
 
 ENTRY_PATTERN = re.compile(r"^- \[(state|event):([a-z0-9][a-z0-9-]*)\](.*)$")
 DATE_PATTERN = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
-SOURCE_FIELD_PATTERN = re.compile(r"^- ([A-Za-z][A-Za-z ]*):\s*(.*?)\s*$", re.MULTILINE)
+SOURCE_FIELD_PATTERN = re.compile(r"^- ([A-Za-z][A-Za-z ]*):[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 SECRET_PATTERNS = (
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b"),
@@ -435,7 +435,9 @@ def parse_repository_config(
     return parsed_categories, parsed_themes
 
 
-def parse_plugin_registry(data: object, errors: list[str]) -> dict[str, str]:
+def parse_plugin_registry(
+    data: object, errors: list[str], retired: set[str] | None = None,
+) -> dict[str, str]:
     if not isinstance(data, dict):
         errors.append("Plugin registry must be a JSON object")
         return {}
@@ -469,6 +471,21 @@ def parse_plugin_registry(data: object, errors: list[str]) -> dict[str, str]:
         parsed[plugin_id] = path
         paths.add(path)
 
+    removed = data.get("retired_ids", [])
+    seen: set[str] = set()
+    if not isinstance(removed, list):
+        errors.append("Plugin registry retired_ids must be an array")
+    else:
+        for ident in removed:
+            if not isinstance(ident, str) or not UUID4_PATTERN.fullmatch(ident):
+                errors.append("Retired Plugin ID must be a lowercase UUIDv4")
+            elif ident in parsed or ident in seen:
+                errors.append(f"Duplicate or active retired Plugin ID: {ident}")
+            else:
+                seen.add(ident)
+    if retired is not None:
+        retired.update(seen)
+
     return parsed
 
 
@@ -487,7 +504,7 @@ def load_repository_config(errors: list[str]) -> tuple[tuple[str, ...], tuple[st
     return parse_repository_config(data, errors)
 
 
-def load_plugin_registry(errors: list[str]) -> dict[str, str]:
+def load_plugin_registry(errors: list[str], retired: set[str]) -> dict[str, str]:
     if not PLUGIN_REGISTRY.is_file():
         return {}
     try:
@@ -495,7 +512,7 @@ def load_plugin_registry(errors: list[str]) -> dict[str, str]:
     except (json.JSONDecodeError, OSError) as error:
         errors.append(f"Invalid Plugin registry: {error}")
         return {}
-    return parse_plugin_registry(data, errors)
+    return parse_plugin_registry(data, errors, retired)
 
 
 def check_plugin_registry(errors: list[str], registry: dict[str, str]) -> None:
@@ -517,28 +534,51 @@ def check_plugin_registry(errors: list[str], registry: dict[str, str]) -> None:
             errors.extend(plugin_readme_errors(readme.read_text(encoding="utf-8"), plugin_id, path))
 
 
-def source_fields(text: str) -> dict[str, str]:
-    return {
-        key.strip().lower(): value.strip()
-        for key, value in SOURCE_FIELD_PATTERN.findall(text)
-    }
+def source_fields(text: str, relative: Path, errors: list[str]) -> dict[str, str]:
+    visible = "".join(record_text.visible_lines(text))
+    sections = record_text.sections(visible)
+    records = [s["text"] for s in sections if s["title"].casefold() == "source record"]
+    # Older, unsectioned notes store the locator directly in the body.
+    body = records[0] if records else visible
+    pairs = [(k.strip().lower(), v.strip()) for k, v in SOURCE_FIELD_PATTERN.findall(body)]
+    fields = dict(pairs)
+    if len(records) > 1:
+        errors.append(f"Duplicate Source record section: {relative}")
+    if "storage mode" not in fields and re.search(r"^- Storage mode:", visible, re.I | re.M):
+        errors.append(f"Storage mode outside Source record: {relative}")
+    if "storage mode" in fields:
+        if len(records) != 1 or fields["storage mode"] != "reference":
+            errors.append(f"Expected Storage mode: reference in Source record: {relative}")
+        for key in ("storage mode", "source kind", "original source", "plugin id",
+                    "plugin provider resource id"):
+            values = [value for name, value in pairs if name == key]
+            if len(values) > 1 or "" in values:
+                errors.append(f"Duplicate or empty {key}: {relative}")
+        purposes = [s["text"] for s in sections if s["title"].casefold() == "when to consult"]
+        if len(purposes) != 1 or not purposes[0].partition("\n")[2].strip():
+            errors.append(f"Expected one non-empty When to consult section: {relative}")
+        if re.search(r"(?i)https?://", fields.get("plugin provider resource id", "")):
+            errors.append(f"Expected opaque Plugin resource ID, found URL: {relative}")
+    return fields
 
 
 def check_source_note_references(
     errors: list[str],
     registry: dict[str, str],
     source_root: Path = SOURCE_NOTES,
+    *, retired: set[str] | None = None,
 ) -> None:
     if not source_root.is_dir():
         return
 
     for path in sorted(source_root.rglob("*.md")):
-        fields = source_fields(path.read_text(encoding="utf-8"))
-        kind = fields.get("source kind", "").lower()
         try:
             relative = path.relative_to(ROOT)
         except ValueError:
             relative = path
+
+        fields = source_fields(path.read_text(encoding="utf-8"), relative, errors)
+        kind = fields.get("source kind", "").lower()
 
         if kind == "direct":
             if not fields.get("original source"):
@@ -548,7 +588,9 @@ def check_source_note_references(
         elif kind == "plugin":
             plugin_id = fields.get("plugin id", "")
             resource_id = fields.get("plugin provider resource id", "")
-            if plugin_id not in registry:
+            if retired and plugin_id in retired:
+                print(f"WARNING: Unresolved source with retired Plugin ID: {relative}")
+            elif plugin_id not in registry:
                 errors.append(f"Plugin source note has unknown Plugin ID: {relative}")
             if not resource_id:
                 errors.append(
@@ -1070,7 +1112,8 @@ def main(argv: list[str] | None = None) -> int:
         knowledge_categories, required_theme_pages
     )
     root_shims = load_root_shims(errors)
-    plugin_registry = load_plugin_registry(errors)
+    retired: set[str] = set()
+    plugin_registry = load_plugin_registry(errors, retired)
 
     for path in (*ARCHITECTURE_REQUIRED_FILES, *configured_files):
         if not path.is_file():
@@ -1094,7 +1137,7 @@ def main(argv: list[str] | None = None) -> int:
     check_root_shims(errors, root_shims)
     check_plugin_registry(errors, plugin_registry)
     check_raw_source_formats(errors)
-    check_source_note_references(errors, plugin_registry)
+    check_source_note_references(errors, plugin_registry, retired=retired)
     check_contract_entry_points(errors)
     ai_provider_markers, add_on_platform_markers = load_portability_markers(errors)
     check_portable_layers(errors, ai_provider_markers, add_on_platform_markers)

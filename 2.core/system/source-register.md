@@ -1,7 +1,7 @@
 ---
 title: Source register
 type: register
-updated: 2026-08-23
+updated: 2026-12-19
 ---
 
 # Source register
@@ -36,5 +36,9 @@ Portable design findings are summarised in [Core design research](../docs/resear
 ## Entry format
 
 Each source decision must include the exact source or domain, status, scope, date, the user's reason when given and dated lifecycle events.
+
+For an external file, identify the exact source with a link to its source
+note. Use this register for current approval and scope. Values captured in
+the note describe the decision at capture time.
 
 Each entry's current status and scope are state. Its dated lifecycle is an append-only event log.

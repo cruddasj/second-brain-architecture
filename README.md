@@ -187,6 +187,10 @@ Derived summaries and notes intended to become portable durable records belong u
 
 Original documents can remain in another document store and be accessed through an authorised Plugin.
 
+To answer questions from a current file without copying its content, save a
+[reference to a cloud storage file](1.plugins/examples/external-file-reference/README.md).
+The assistant reads the selected file when a relevant question arises.
+
 In that model:
 
 1. the external system remains the source of the original material;
