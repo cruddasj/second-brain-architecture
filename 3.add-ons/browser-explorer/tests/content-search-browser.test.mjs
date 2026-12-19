@@ -178,6 +178,8 @@ test("desktop navigation shows the explorer revision while mobile keeps only the
   await expect(updates).toBeVisible();
   const mobileVersion = updates.locator(".update-version");
   await expect(mobileVersion).toBeHidden();
+  // Resize from the fully expanded desktop sidebar to exercise the breakpoint.
+  await expect(page.locator(".workspace-pane")).toHaveCSS("padding-left", "316px");
   await page.setViewportSize({ width: 320, height: 640 });
   await expect(mobileVersion).toBeVisible();
   await expect(mobileVersion).toHaveText(revision ? `Version: ${revision.slice(0, 5)}` : "Local build");
