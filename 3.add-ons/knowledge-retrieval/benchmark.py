@@ -11,6 +11,7 @@ from time import perf_counter
 
 from retrieve import describe, read_record, render, search
 
+MODES = ('detailed', 'compact', 'batch')
 PROJECT = '2.core/knowledge/projects/delivery-plan.md'
 TERMS = '2.core/knowledge/projects/terms.md'
 EXPECTED = ('2030-06-15', 'only after inspection approval', 'not guaranteed',
@@ -42,14 +43,14 @@ def synthetic(history=250, linked_history=0, distractors=0, conflict=False, brok
         p: describe(p, text, '', warnings) for p, text in records.items()}}
 
 
-def measure(index, query, *, compact, historical=False, known=None, counter=None):
+def measure(index, query, *, compact, batch=False, historical=False, known=None, counter=None):
     """Use only returned candidates to choose reads. Score expectations afterwards."""
     started = perf_counter()
     sizes = []
     bodies, paths, warnings = [], [], []
 
     def charge(kind, result):
-        text, code = render(result)
+        text, code = render(result, compact=batch)
         size = {'stage': kind, 'characters': len(text), 'bytes': len(text.encode())}
         if 'blocks' in result:
             size['body_chars'] = sum(len(b['text']) for b in result['blocks'])
@@ -68,9 +69,10 @@ def measure(index, query, *, compact, historical=False, known=None, counter=None
     for path in candidates:
         if path in paths:
             continue
-        result = read_record(index, path, expand=not compact, full=historical)
+        also = [p for p in candidates if p != path and p not in paths] if batch else []
+        result = read_record(index, path, expand=not compact, full=historical, also=also)
         if charge('read', result):
-            result = read_record(index, path, expand=not compact, full=historical,
+            result = read_record(index, path, expand=not compact, full=historical, also=also,
                                  max_chars=result['required_chars'])
             charge('retry', result)
         # Follow available direct evidence. Do not use the expected file to route.
@@ -129,8 +131,9 @@ def benchmark(counter=None, instructions=None):
     ]:
         index = synthetic(**options)
         case = {'case': name}
-        for mode in ('detailed', 'compact'):
-            metrics = measure(index, query, compact=mode == 'compact', counter=counter, **task)
+        for mode in MODES:
+            metrics = measure(index, query, compact=mode != 'detailed', batch=mode == 'batch',
+                              counter=counter, **task)
             if instructions:
                 metrics['with_instructions'] = {
                     turn: {**{unit: count + metrics[unit] for unit, count in row.items()},
@@ -139,7 +142,7 @@ def benchmark(counter=None, instructions=None):
             case[mode] = metrics
         cases.append(case)
     totals = {}
-    for mode in ('detailed', 'compact'):
+    for mode in MODES:
         values = sorted(c[mode]['characters'] for c in cases)
         totals[mode] = {'median_chars': median(values), 'p95_chars': values[ceil(.95 * len(values))-1],
                         'failures': sum(not c[mode]['passed'] for c in cases)}
@@ -157,7 +160,7 @@ if __name__ == '__main__':
         parser.error('Expected only aggregate instruction sizes')
     print(json.dumps(report, separators=(",", ":")))
     # Only the deliberately crowded legacy ranking is an expected baseline miss.
-    failed = any(not c['compact']['passed'] or
+    failed = any(not c['batch']['passed'] or not c['compact']['passed'] or
                  (c['case'] != 'competing evidence' and not c['detailed']['passed'])
                  for c in report['cases'])
     raise SystemExit(int(failed))

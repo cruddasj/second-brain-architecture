@@ -124,6 +124,16 @@ class SwitchTests(unittest.TestCase):
         self.assertEqual(self.git("status", "--porcelain"), "")
         publish.assert_not_called()
 
+    def test_visible_receipt_never_grants_authority(self):
+        op = "core.propose_change"
+        first = api.preflight(self.repo, self.base, ["update-state"], adapter(), op, authorised=True)
+        receipt = first.splitlines()[1].split()[-1]
+        args = self.repo, self.base, ["update-state", "append-event"], adapter(), op
+        self.assertEqual(api.preflight(*args, visible=receipt).status, "blocked")
+        self.assertEqual(api.preflight(*args, visible=receipt, authorised=True).count("## Event workflow"), 1)
+        self.assertNotIn("## Save gate", api.preflight(*args, visible=receipt, authorised=True))
+        self.assertIn("## Save gate", api.preflight(*args, authorised=True))
+
     def test_incomplete_route(self):
         contract = self.repo / task_context.CONTRACT
         contract.write_text(contract.read_text().replace("write record-relationship-policy *\n", ""))

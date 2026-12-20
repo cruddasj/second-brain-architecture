@@ -6,4 +6,4 @@ Agents must follow the [Core contract](../../2.core/CONTRACT.md) and [Plugin con
 
 Provider discovery metadata lives under `skills/`. Do not copy provider-specific instructions or metadata into Core or add-ons.
 
-Check [capabilities.json](capabilities.json) and [adapter preflight](../portability.md) before dispatch.
+Check [capabilities.json](capabilities.json) and [adapter preflight](../preflight.md) before dispatch.
