@@ -78,6 +78,27 @@ minimal evidence. A trusted harness alone can mark input synthetic. Never
 truncate instructions to fit. Native sessions and manual paste require the
 same review before sharing. The software cannot inspect their traffic.
 
+For an approved transfer, populate the model map and add a `review` object to
+`data_policy`. Supply a non-secret reference to the applicable plan, contract
+or administrative settings in `evidence`, and calendar dates in `checked` and
+`expires` (YYYY-MM-DD). Record what applies to the actual account and region.
+Do not copy a default from a different service tier. The operator must verify
+the terms and review changes. The transfer gate checks the review window,
+including its start and excluding its expiry. An expired review blocks
+transfers while leaving existing records readable.
+
+For manual chat or a checkout session, check the exact JSON run request
+locally before sharing. Supply only approved source paths and text. For example,
+with a private request file outside the repository, run
+
+```sh
+python 2.core/scripts/agent_interface.py --check-transfer 1.plugins/manual-chat/capabilities.json < "$REQUEST_FILE"
+```
+
+The shipped disabled policy rejects this command. A pass covers only the
+submitted request and budget. Check any extra material supplied by the client
+separately. If its scope cannot be established, do not share it.
+
 For generated records map stable keys such as `m1` to exact model versions in
 `models`. Allocate a new key on change. Keep old keys for historical resolution.
 Follow [record provenance](../2.core/system/record-structure-policy.md#validated-frontmatter).
@@ -87,13 +108,22 @@ and retain the mapping privately if later regeneration is needed.
 ## Switch and exit tests
 
 Run `python 1.plugins/switch_test.py` for deterministic synthetic responses.
-The local-llm and openai-compatible Plugins exercise different JSON envelopes.
+The local-llm and openai-compatible Plugins exercise distinct HTTP request
+and reply formats against a temporary loopback server. Both must answer,
+summarise and extract with exact citations and a matching model identifier.
+For each transport the host creates an isolated model mapping and checks
+a proposal, a refused save and a validated save of the summary with its
+generation metadata in a temporary Git repository. Only the host writes.
+These mappings have no effect on installed Plugins.
 For a separately authorised live smoke test set LOCAL_CHAT_URL to a numeric
 loopback HTTP endpoint ending in /api/chat, HOSTED_CHAT_URL to the approved
 HTTPS chat completions endpoint, LOCAL_CHAT_MODEL and HOSTED_CHAT_MODEL
-to the model names, and HOSTED_CHAT_KEY through a secret store. Run
-`python 1.plugins/switch_test.py --live`. Only the fixed synthetic question
-and source are sent. No model receives write access. CI uses mocks only.
+to exact identifiers that the services return, and HOSTED_CHAT_KEY through a secret store. Run
+`python 1.plugins/switch_test.py --live`. The three requests include only the model,
+synthetic prompts, fixture source and test revision metadata. Both services
+must pass the same checks. Run this command in a trusted environment with
+access to both services. Ordinary CI runs only the loopback test. It cannot
+establish compatibility with a particular live model or actual provider terms.
 
 Run `python 2.core/scripts/provider_exit_check.py` quarterly from a trusted
 clean checkout with validation and available Explorer dependencies installed.
@@ -108,3 +138,36 @@ instructions and registry metadata. It excludes history, active adapters,
 credentials from the environment and derived indexes. Treat it as sensitive.
 Secret scanning cannot guarantee that arbitrary notes or images are safe.
 Follow the [release policy](../2.core/system/public-release-policy.md) for publication.
+
+## Reviewing root changes
+
+When upgrading, reconcile [the root register](root-shims.json) with the
+activation files and platform references in your checkout. Preserve existing
+private pointer entries. Root documentation and setup scripts stay subject to
+the same AI marker check as workflows. Each hosting file requires its own
+entry. Adding another file under the activation directory fails validation even
+when that file contains no known markers.
+
+Review the diff and identify the owning Plugin first. To obtain the digest
+for one reviewed path, run this from the repository root with the Core
+dependencies installed. Replace README.md with the path being reviewed.
+
+```sh
+PYTHONPATH=2.core/scripts python - README.md <<'PY'
+from pathlib import Path
+import sys
+import check_second_brain as check
+
+errors = []
+_, platforms = check.load_portability_markers(errors)
+if errors:
+    raise SystemExit(errors)
+print(check.platform_digest(Path(sys.argv[1]).read_text(encoding="utf-8"), platforms))
+PY
+```
+
+The digest covers matching lines in order, joined with LF and no final newline.
+Use JSON null for a result of None. Check the registration in the same review.
+Unrelated edits need no digest refresh. Marker matching is a regression check,
+not a semantic audit. Python assignment targets and their lower-case variable
+uses are excluded. Imports, attributes, comments and strings are still checked.

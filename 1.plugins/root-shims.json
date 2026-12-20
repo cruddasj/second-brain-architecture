@@ -1,3 +1,37 @@
 {
-  "root_shims": []
+  "root_shims": [],
+  "platform_files": {
+    ".github/PULL_REQUEST_TEMPLATE.md": {
+      "plugin": "github",
+      "lines_sha256": null
+    },
+    ".github/dependabot.yml": {
+      "plugin": "github",
+      "lines_sha256": "29bc0aa17a49f8069492a5f1d9069fc124ce932c7e44b49a8c15445b9b896cf3"
+    },
+    ".github/workflows/architecture-sync.yml": {
+      "plugin": "github",
+      "lines_sha256": "f75491fdb148e0db0e7d4c4b0db7b9572fae81d2c8c591ab573334a1222050a6"
+    },
+    ".github/workflows/browser-pages.yml": {
+      "plugin": "github",
+      "lines_sha256": "c2cd10ac44cca0b6e32359ce53371e3d1f18c964dd1a49a1922a74fdff73d1ce"
+    },
+    ".github/workflows/second-brain-check.yml": {
+      "plugin": "github",
+      "lines_sha256": "96c78257f460e3fd280cb9e1357a82b06194886791e8157d1ceefc7f782f251d"
+    },
+    "README.md": {
+      "plugin": "github",
+      "lines_sha256": "f1da856c76a11086b0b953b353474f49cf0dcb228d0ff2dd106a243c9399c1ae"
+    },
+    "SETUP.md": {
+      "plugin": "github",
+      "lines_sha256": "919e4f22931dc3e02356f86a45a3d6035816d47c7e87f750eff4a4fadcf6cc31"
+    },
+    "setup.py": {
+      "plugin": "github",
+      "lines_sha256": "124c963d3f45f05cad6f409c9798d99b43245dd3a730fd9d423b81a6fbd634d7"
+    }
+  }
 }
