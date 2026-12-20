@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Exercise a cited answer through an approved HTTPS chat completions endpoint.
+Exercise three cited tasks through an approved HTTPS chat completions endpoint.
 
 ## Core authority
 
@@ -20,7 +20,7 @@ Configure an approved HTTPS chat completions endpoint and model outside Git as d
 
 ## Tool mapping
 
-Map `answer` to a user message and parse the returned JSON text and citations.
+Map `answer`, `summarise` and `extract` to a user message and parse the returned JSON text and citations.
 See [capabilities.json](capabilities.json).
 
 ## Allowed actions

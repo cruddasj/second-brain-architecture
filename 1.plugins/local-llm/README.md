@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Exercise a cited answer through a loopback Ollama chat endpoint.
+Exercise three cited tasks through a loopback Ollama chat endpoint.
 
 ## Core authority
 
@@ -20,7 +20,7 @@ Configure a loopback Ollama chat endpoint and model outside Git as described in 
 
 ## Tool mapping
 
-Map `answer` to a user message and parse the returned JSON text and citations.
+Map `answer`, `summarise` and `extract` to a user message and parse the returned JSON text and citations.
 See [capabilities.json](capabilities.json).
 
 ## Allowed actions

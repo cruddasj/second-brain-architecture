@@ -125,7 +125,11 @@ class HealthcheckTests(unittest.TestCase):
         self.write("1.plugins/examples/source-config.example.json", '{"folder": "<provider-folder-id>"}')
         self.write("1.plugins/PLUGIN_TEMPLATE.md", "Plugin: <name> OWNER/REPOSITORY")
         self.write("1.plugins/hosting/project-instructions.md", "Local checkout: `<path-to-your-clone>`")
-        self.write(".github/workflows/example.yml", "value: ${{ github.ref }}")
+        workflow = ".github/workflows/example.yml"
+        self.write(workflow, "value: ${{ github.ref }}")
+        self.write("1.plugins/root-shims.json", json.dumps({
+            "root_shims": [], "platform_files": {
+                workflow: {"plugin": "hosting", "lines_sha256": None}}}))
         result = self.run_check()
         self.assertEqual(result.returncode, 2)
         self.assertNotIn("[FAIL]", result.stdout)

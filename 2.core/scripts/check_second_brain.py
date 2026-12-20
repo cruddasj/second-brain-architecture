@@ -4,6 +4,9 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import ast
+import tokenize
 import contextlib
 import io
 import os
@@ -157,6 +160,7 @@ PORTABILITY_SCAN_EXCLUSIONS = {
 }
 CORE_PORTABILITY_SCAN_ROOTS = (
     CORE / "scripts",
+    CORE / "examples",
     CORE / "README.md",
     CORE / "AGENTS.md",
     CORE / "CONTRACT.md",
@@ -650,7 +654,7 @@ def parse_root_shims(
     return parsed
 
 
-def load_root_shims(errors: list[str]) -> dict[str, tuple[str, str]]:
+def load_root_shims(errors, activation):
     if not ROOT_SHIM_REGISTER.is_file():
         return {}
     try:
@@ -658,6 +662,12 @@ def load_root_shims(errors: list[str]) -> dict[str, tuple[str, str]]:
     except (json.JSONDecodeError, OSError) as error:
         errors.append(f"Invalid root-shim register: {error}")
         return {}
+    if isinstance(data, dict):
+        entries = data.get("platform_files", {})
+        if not isinstance(entries, dict):
+            errors.append("Expected platform_files mapping")
+        else:
+            activation.update(entries)
     return parse_root_shims(data, errors)
 
 
@@ -674,8 +684,8 @@ def check_root_shims(
             errors.append(f"Missing registered root shim: {filename}")
             continue
         try:
-            actual = path.read_text(encoding="utf-8")
-        except OSError as error:
+            actual = path.read_bytes().decode("utf-8")
+        except (OSError, UnicodeError) as error:
             errors.append(f"Cannot read registered root shim {filename}: {error}")
             continue
         if actual != exact_content:
@@ -758,6 +768,57 @@ def text_has_portability_marker(text: str, marker: str) -> bool:
     return marker in text
 
 
+def platform_digest(text, markers):
+    """Bind each platform exception to ordered, complete matching lines only."""
+    lines = [line for line in text.splitlines()
+             if any(text_has_portability_marker(line.lower(), marker) for marker in markers)]
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest() if lines else None
+
+
+def check_root_portability(errors, pointers, activation, registry, ai, platforms):
+    files = [p for p in ROOT.iterdir() if (p.is_file() or p.is_symlink())
+             and p.name != ".git" and (p.name in ALLOWED_TOP_LEVEL or p.name in pointers)]
+    directory = ROOT / ".github"
+    if directory.is_symlink():
+        errors.append("Activation directory cannot be a symlink")
+        return
+    if directory.exists() and not activation:
+        errors.append("Unregistered activation directory")
+    files.extend(p for p in directory.rglob("*") if p.is_symlink() or p.is_file())
+    seen = set()
+    for path in files:
+        name = path.relative_to(ROOT).as_posix()
+        if path.is_symlink():
+            errors.append(f"Root or activation symlink: {name}")
+            continue
+        if name in pointers:
+            if name in ALLOWED_TOP_LEVEL or path.parent != ROOT:
+                errors.append(f"Pointer cannot replace a scaffold file: {name}")
+            if pointers[name][0] not in registry.values():
+                errors.append(f"Unregistered pointer owner: {name}")
+            continue  # Exact content was verified by check_root_shims.
+        try:
+            raw = path.read_text(encoding="utf-8")
+        except (UnicodeError, OSError):
+            errors.append(f"Cannot inspect root or activation file: {name}")
+            continue
+        text = portability_scan_text(path, ai)
+        if any(text_has_portability_marker(name.lower() + "\n" + text, m) for m in ai):
+            errors.append(f"Provider-specific marker in root or activation file: {name}")
+        digest = platform_digest(raw, platforms)
+        if name in activation:
+            seen.add(name)
+            entry = activation[name]
+            if (not isinstance(entry, dict) or entry.get("plugin") not in registry.values()
+                    or entry.get("lines_sha256") != digest or "lines_sha256" not in entry):
+                errors.append(f"Review platform references or Plugin ownership: {name}")
+        elif (path.parent != ROOT or digest or
+              any(text_has_portability_marker(name.lower(), m) for m in platforms)):
+            errors.append(f"Unregistered platform file or reference: {name}")
+    for name in sorted(set(activation) - seen):
+        errors.append(f"Missing registered platform file: {name}")
+
+
 def is_portability_scanned_path(path: Path, layer: Path) -> bool:
     if layer != CORE:
         return True
@@ -776,10 +837,6 @@ def check_portable_layers(
         if not layer.is_dir():
             continue
 
-        markers = ai_provider_markers
-        if layer == ADDONS:
-            markers += add_on_platform_markers
-
         for path in layer.rglob("*"):
             relative = path.relative_to(ROOT)
             if (
@@ -790,6 +847,9 @@ def check_portable_layers(
             ):
                 continue
 
+            markers = ai_provider_markers
+            if layer == ADDONS or path.is_relative_to(CORE / "examples"):
+                markers += add_on_platform_markers
             lowered_parts = [
                 part.lower().lstrip(".") for part in path.relative_to(layer).parts
             ]
@@ -806,7 +866,7 @@ def check_portable_layers(
                 or path.suffix.lower() not in PORTABILITY_SCAN_SUFFIXES
             ):
                 continue
-            text = portability_scan_text(path)
+            text = portability_scan_text(path, markers)
             for marker in markers:
                 if text_has_portability_marker(text, marker):
                     errors.append(
@@ -814,8 +874,27 @@ def check_portable_layers(
                     )
 
 
-def portability_scan_text(path: Path) -> str:
+def portability_scan_text(path: Path, markers=None) -> str:
     text = path.read_text(encoding="utf-8", errors="ignore")
+    if path.suffix == ".py":
+        lower = text.lower()
+        if markers is not None and not any(marker in lower for marker in markers):
+            return lower
+        # Skip locally assigned lower-case names. Preserve strings, comments,
+        # imports and attributes, even when they have the same spelling.
+        try:
+            tree = ast.parse(text)
+            assigned = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)
+                        and isinstance(node.ctx, ast.Store) and node.id.islower()}
+            positions = {(node.lineno, node.col_offset) for node in ast.walk(tree)
+                         if isinstance(node, ast.Name) and node.id in assigned}
+            tokens = tokenize.generate_tokens(io.StringIO(text).readline)
+            text = tokenize.untokenize([
+                token._replace(string="x") if token.type == tokenize.NAME
+                and (token.start[0], len(token.line[:token.start[1]].encode())) in positions
+                else token for token in tokens])
+        except (SyntaxError, tokenize.TokenError, ValueError):
+            pass
     # One public launch link is permitted in the explorer's human-facing README.
     # This does not exempt provider-specific instructions or any other file/link.
     if path == ADDONS / "browser-explorer/README.md":
@@ -1123,7 +1202,8 @@ def main(argv: list[str] | None = None) -> int:
     configured_files, configured_dirs = configured_requirements(
         knowledge_categories, required_theme_pages
     )
-    root_shims = load_root_shims(errors)
+    activation = {}
+    root_shims = load_root_shims(errors, activation)
     retired: set[str] = set()
     plugin_registry = load_plugin_registry(errors, retired)
 
@@ -1164,6 +1244,8 @@ def main(argv: list[str] | None = None) -> int:
     check_contract_entry_points(errors)
     ai_provider_markers, add_on_platform_markers = load_portability_markers(errors)
     check_portable_layers(errors, ai_provider_markers, add_on_platform_markers)
+    check_root_portability(errors, root_shims, activation, plugin_registry,
+                           ai_provider_markers, add_on_platform_markers)
     check_skill_catalogue(errors)
     check_legacy_capability_paths(errors)
 

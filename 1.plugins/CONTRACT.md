@@ -79,3 +79,14 @@ the operation mapping and data policy. See [preflight and migration](portability
 The [Core interface](../2.core/scripts/agent_interface.py) defines the types.
 Declare only supported operations. Omission means unsupported. Keep adapter
 instructions as pointers to the Core routes. Never copy Core policy headings.
+
+## Activation files and platform references
+
+Keep exact Markdown activation pointers in `root_shims`. Register each hosting
+activation file and each platform reference in a root document or setup script
+under `platform_files` in [the same register](root-shims.json). Name the
+registered owning Plugin and provide `lines_sha256` for the ordered lines
+containing platform markers. Use null when none match. AI markers remain
+prohibited even in registered hosting files. The [migration guide](portability.md)
+explains how to review a change. Remove registrations alongside their files or
+references when removing an integration.

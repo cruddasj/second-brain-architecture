@@ -4,7 +4,9 @@
     "core.run_task": "/api/chat"
   },
   "tasks": [
-    "answer"
+    "answer",
+    "summarise",
+    "extract"
   ],
   "validation": false,
   "scheduling": false,

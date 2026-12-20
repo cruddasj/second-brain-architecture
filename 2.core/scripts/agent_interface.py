@@ -1,6 +1,7 @@
 """Version 1 adapter types. Run with --schema for transport-independent JSON Schema."""
 from __future__ import annotations
 
+from datetime import date
 import argparse
 import json
 import re
@@ -24,7 +25,17 @@ class Strict(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
 
+class Review(Strict):
+    evidence: Text
+    checked: date
+    expires: date
+
+    def current(self):
+        return self.checked <= date.today() < self.expires
+
+
 class Policy(Strict):
+    review: Review | None = None
     retention: Text
     training_use: Literal["unknown", "allowed", "excluded"]
     regions: list[Text] = Field(min_length=1)
@@ -50,6 +61,9 @@ class Manifest(Strict):
         if "core.persist_change" in self.operations and not self.validation:
             raise ValueError("Persistence requires validation")
         policy = self.data_policy
+        if policy.scope == "approved" and (
+                not policy.review or policy.review.checked >= policy.review.expires or not self.models):
+            raise ValueError("Require dated policy evidence and a model mapping")
         if policy.scope == "approved" and any(value.strip().casefold() == "unknown"
                 for value in (policy.retention, policy.training_use, *policy.regions)):
             raise ValueError("Review data handling before enabling external use")
@@ -230,7 +244,9 @@ def pack(request, manifest, *, synthetic=False):
     if request.task_id in ("embed", "tool-call") or request.task_id not in manifest.tasks:
         return Response(status="unsupported", reason="Task unavailable")
     policy = manifest.data_policy
-    if policy.scope == "disabled" or (policy.scope == "synthetic" and not synthetic):
+    if policy.scope == "approved" and (not policy.review or not policy.review.current()):
+        return Response(status="blocked", reason="Policy review required")
+    if policy.scope == "disabled" or (policy.scope == "synthetic" and synthetic is not True):
         return Response(status="blocked", reason="Data policy")
     payload = request.model_dump_json()
     if len(payload) > min(request.max_context_chars, policy.max_context_chars):
@@ -240,6 +256,23 @@ def pack(request, manifest, *, synthetic=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--schema", action="store_true", required=True)
-    parser.parse_args()
-    print(json.dumps(Interface.model_json_schema(), indent=2))
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--schema", action="store_true")
+    mode.add_argument("--check-transfer", type=argparse.FileType("rb"), metavar="MANIFEST",
+                      help="Check an exact Run request from stdin locally without sending or printing it")
+    args = parser.parse_args()
+    if args.schema:
+        print(json.dumps(Interface.model_json_schema(), indent=2))
+    else:
+        try:
+            manifest = Manifest.model_validate_json(args.check_transfer.read())
+            raw = sys.stdin.buffer.read(manifest.data_policy.max_context_chars * 4 + 1).decode()
+            request = Run.model_validate_json(raw)
+            result = pack(request, manifest)
+        except (ValueError, OSError, OverflowError):
+            sys.exit("Invalid request, manifest or policy review")
+        if isinstance(result, Response):
+            sys.exit(result.reason)
+        if len(raw) > min(request.max_context_chars, manifest.data_policy.max_context_chars):
+            sys.exit("Context exceeds budget")
+        print("Policy and size checks passed for this input only. No transfer made.")
