@@ -61,7 +61,7 @@ jobs:
         if: steps.explorer.outputs.installed == 'true'
       - run: node --test --test-name-pattern='installed shell' 1.plugins/github/browser-explorer/browser.test.mjs
         if: steps.explorer.outputs.installed == 'true'
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.explorer.outputs.installed == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: 3.add-ons/browser-explorer/out
