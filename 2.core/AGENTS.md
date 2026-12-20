@@ -1,8 +1,8 @@
-# Core AI agent entry point
+# Core agent instructions
 
-Read [CONTRACT.md](CONTRACT.md) from the start through **Common tasks**.
-Follow every applicable route there. If you cannot select complete sections,
-read the whole file. For routine tasks the [optional selector](scripts/task-context.md)
-can supply these instructions at a verified commit.
+Read [CONTRACT.md](CONTRACT.md) through **Common tasks** and follow all
+matching routes. Use the [routine selector](scripts/task-context.md) at a
+verified commit or read whole files if section selection is unreliable.
 
-After any attempted repository write, [explain what persisted](system/operating-rules.md#save-confirmation) in the final reply.
+After any write attempt, [report persistence](system/operating-rules.md#save-confirmation)
+in the final reply.

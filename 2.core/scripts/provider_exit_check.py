@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHARED = {"AGENTS.md", "LICENSE.md", ".gitignore", "1.plugins/AGENTS.md",
           "1.plugins/CONTRACT.md", "1.plugins/portability-markers.json",
           "1.plugins/plugin-registry.json", "1.plugins/PLUGIN_TEMPLATE.md",
-          "1.plugins/portability.md"}
+          "1.plugins/portability.md", "1.plugins/preflight.md"}
 
 
 def run(root, *args):

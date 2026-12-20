@@ -6,4 +6,4 @@ Agents must follow the [Plugin contract](../CONTRACT.md) and [Core contract](../
 
 Do not treat pasted text or conversation state as canonical repository state, and do not claim file, shell, source-control or external-resource access.
 
-Check [capabilities.json](capabilities.json) and [adapter preflight](../portability.md) before dispatch.
+Check [capabilities.json](capabilities.json) and [adapter preflight](../preflight.md) before dispatch.

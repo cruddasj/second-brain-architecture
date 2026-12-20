@@ -1,5 +1,7 @@
 # Adapter preflight and migration
 
+For routine dispatch start with [preflight](preflight.md).
+
 ## Upgrade existing Plugins
 
 Add `capabilities.json` to each registered adapter before upgrading. Start
@@ -28,10 +30,8 @@ asserts a service guarantee or grants access.
 Use the [Plugin contract](CONTRACT.md) and generate the wire schema from
 `python 2.core/scripts/agent_interface.py --schema`. The definitions describe
 one exchange. Validate manifests with the Core validator too, which checks
-cross-field conditions. Reject unknown versions or operations. Map an operation
-to a tool description in the manifest. Confirm the actual tool, scope, access
-and validation capability on every run. Return `unsupported` when absent,
-`blocked` for a failed prerequisite or `failed` for an execution failure.
+cross-field conditions. Map each operation to a tool description and follow
+[preflight](preflight.md) on every run.
 
 ## Load the authoritative instructions
 
@@ -55,6 +55,8 @@ Use Evidence text for answers, Markdown summaries and extracted text. Check
 each citation and factual claim against the selected revision. Version 1
 reserves embed and tool-call as unsupported. No model output can authorise
 a tool. A read-only adapter must never substitute a proposal for a save.
+
+## Direct instance saves
 
 For direct routine instance saves, the trusted host follows the
 [save workflow](../2.core/system/operating-rules.md#authorised-save-workflow)

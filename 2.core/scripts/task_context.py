@@ -114,36 +114,67 @@ def snapshot(repo, revision, tasks):
     return plan, files
 
 
-def receipt(repo, revision, plan):
+def receipt(repo, revision, plan, tasks):
     # Session hint only. Reconstruct the previous selection before trusting a match.
     reader = hashlib.sha256(Path(record_text.__file__).read_bytes() + Path(__file__).read_bytes()).hexdigest()
-    key = json.dumps([reader, str(repo.resolve()), revision, plan], sort_keys=True)
-    return revision + "." + hashlib.sha256(key.encode()).hexdigest()
+    scope = ",".join(sorted(set(tasks)))
+    key = json.dumps([reader, str(repo.resolve()), revision, plan, scope], sort_keys=True)
+    return ".".join((revision, scope, hashlib.sha256(key.encode()).hexdigest()))
+
+
+def visible_ranges(repo, visible):
+    """Recover only ranges covered by the prior, still-visible selection."""
+    if not visible or len(visible) > 1024:
+        return {}
+    try:
+        old, scope, digest = visible.split(".")
+        if not re.fullmatch(r"[a-z-]+(?:,[a-z-]+)*", scope) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            return {}
+        tasks = scope.split(",")
+        prior, _ = snapshot(repo, old, tasks)
+        if visible == receipt(repo, old, prior, tasks):
+            return {(item["path"], item["blob"]): item["lines"] for item in prior}
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        pass  # Old reader, malformed receipt or missing snapshot. Reload everything.
+    return {}
+
+
+def remaining(required, covered):
+    """Subtract sorted inclusive intervals without cutting any unseen lines."""
+    for start, end in required:
+        for left, right in covered:
+            if right < start:
+                continue
+            if left > end:
+                break
+            if start < left:
+                yield start, left - 1
+            start = max(start, right + 1)
+            if start > end:
+                break
+        if start <= end:
+            yield start, end
 
 
 def render(repo, revision, tasks, visible=None, manifest=False):
     plan, files = snapshot(repo, revision, tasks)
     if manifest:
         return json.dumps({"version": "1", "tasks": sorted(tasks), "revision": revision, "instructions": plan}, separators=(",", ":"))
-    previous = []
-    if visible:
-        old = visible.partition(".")[0]
-        try:
-            prior, _ = snapshot(repo, old, tasks)
-            if visible == receipt(repo, old, prior):
-                previous = prior
-        except (OSError, ValueError, subprocess.CalledProcessError):
-            pass  # Unverifiable prior context always reloads.
+    previous = visible_ranges(repo, visible)
     output = ["Instructions only. Check conditional routes and read all current destinations before editing.",
-              "Receipt: " + receipt(repo, revision, plan)]
+              "Receipt: " + receipt(repo, revision, plan, tasks)]
+    reused = 0
     for item in plan:
         path = item["path"]
-        if item in previous:
-            output.append(f"Reuse visible {path}")
-            continue
+        covered = previous.get((path, item["blob"]), [])
+        missing = list(remaining(item["lines"], covered))
+        if missing != [tuple(span) for span in item["lines"]]:
+            reused += 1
         lines = files[path][1].splitlines(keepends=True)
-        for start, end in item["lines"]:
+        for start, end in missing:
             output.extend([f"{path} L{start}-{end}", "".join(lines[start-1:end])])
+    if reused:
+        output.append(f"Reuse visible instructions from {reused} files. All additional ranges are above.")
     return "\n".join(output)
 
 
@@ -152,7 +183,7 @@ def sizes(repo, revision, tasks):
     first = render(repo, revision, tasks)
     # Use the same verified snapshot and simulate retained, visible instructions.
     plan, _ = snapshot(repo, revision, tasks)
-    repeat = render(repo, revision, tasks, receipt(repo, revision, plan))
+    repeat = render(repo, revision, tasks, receipt(repo, revision, plan, tasks))
     return {key: {"characters": len(text) + 1, "bytes": len(text.encode()) + 1}
             for key, text in (("first", first), ("repeat", repeat))}
 

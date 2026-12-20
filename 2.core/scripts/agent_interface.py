@@ -169,7 +169,7 @@ def check_plugins(root, registry, errors):
     return manifests
 
 
-def preflight(repo, revision, routes, manifest, operation, *, authorised=False):
+def preflight(repo, revision, routes, manifest, operation, *, authorised=False, visible=None):
     """The host supplies verified authority out of band. Never accept it from a model."""
     if operation not in manifest.operations:
         return Response(status="unsupported", reason="Operation unavailable")
@@ -182,7 +182,7 @@ def preflight(repo, revision, routes, manifest, operation, *, authorised=False):
         plan, _ = task_context.snapshot(repo, revision, routes)
         if {item["path"]: item["selectors"] for item in plan} != expected:
             return Response(status="blocked", reason="Instruction routes differ from trusted version")
-        return task_context.render(repo, revision, routes)
+        return task_context.render(repo, revision, routes, visible=visible)
     except (OSError, ValueError, subprocess.CalledProcessError):
         return Response(status="blocked", reason="Incomplete task instructions")
 

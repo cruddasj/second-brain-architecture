@@ -21,6 +21,21 @@ replace the selection. Use the manual contract routes for specialist work.
 
 ## Reuse and fallback
 
+When the task grows, request the **whole new scope** with the previous
+receipt. For example, after loading `update-state`, add the event procedure
+without repeating the shared write instructions.
+
+```bash
+python 2.core/scripts/task_context.py --ref "$REV" --visible "$RECEIPT" update-state append-event
+```
+
+The host can also supply `visible=receipt` to `preflight`. Treat receipts as
+opaque. The latest covers just the requested scope, including reused ranges.
+Keep all contributing text visible. Only matching paths and unchanged blobs
+qualify. Changed files reload their complete selected ranges. Older receipt
+formats or failed verification trigger a full selection. Nothing is reused
+for evidence, destination checks or authority.
+
 - **Checkout.** Within one session, pass `--visible RECEIPT` only when the
   complete earlier instructions are still visible and the authorised repository,
   permissions and reader are unchanged. The helper reconstructs the previous

@@ -78,16 +78,62 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(initial, context.render(self.repo, self.rev, ["read"], "invalid"))
         same = context.render(self.repo, self.rev, ["read"], receipt)
         self.assertNotIn("## Core invariants", same)
-        self.assertEqual(same.count("Reuse visible"), 4)
+        self.assertIn("Reuse visible instructions from 4 files", same)
         file = self.repo / "2.core/system/operating-rules.md"
         file.write_text(file.read_text().replace("## Read workflow", "## Read workflow\nFresh rule"))
         self.assertEqual(initial, context.render(self.repo, self.rev, ["read"]))
         new = self.commit()
         delta = context.render(self.repo, new, ["read"], receipt)
         self.assertIn("Fresh rule", delta)
-        self.assertEqual(delta.count("Reuse visible"), 3)
+        self.assertIn("Reuse visible instructions from 3 files", delta)
         self.assertIn("## Save gate", context.render(self.repo, new, ["update-state"], receipt))
         self.assertIn("## Core invariants", context.render(self.repo, new, ["read"]))
+
+    def test_scope_change_only_emits_missing_policy_ranges(self):
+        state = context.render(self.repo, self.rev, ["update-state"])
+        receipt = state.splitlines()[1].split()[-1]
+        extended = ["update-state", "append-event", "theme"]
+        delta = context.render(self.repo, self.rev, extended, receipt)
+        self.assertIn("## Event workflow", delta)
+        self.assertIn("Reciprocal content-link rule", delta)
+        self.assertNotIn("## State update workflow", delta)
+        self.assertNotIn("## Save gate", delta)
+        self.assertLess(len(delta), len(state) // 3)
+        # Chained receipts describe the whole current selection, never a
+        # permanent union of everything that was requested in the session.
+        narrower = context.render(self.repo, self.rev, ["read"], delta.splitlines()[1].split()[-1])
+        self.assertIn("## Read workflow", narrower)
+        back = context.render(self.repo, self.rev, extended, narrower.splitlines()[1].split()[-1])
+        self.assertIn("## Save gate", back)
+        self.assertIn("## State update workflow", back)
+        self.assertNotIn("## Core invariants", back)
+
+    def test_receipt_mismatch_falls_back_and_changed_files_reload(self):
+        tasks = ["update-state"]
+        full = context.render(self.repo, self.rev, tasks)
+        receipt = full.splitlines()[1].split()[-1]
+        for bad in (receipt.replace("update-state", "new-record"), receipt[:-1], receipt + ".extra",
+                    receipt.replace("update-state", "unknown"), "x" * 1025):
+            self.assertEqual(context.render(self.repo, self.rev, tasks, bad), full)
+        policy = self.repo / "2.core/system/freshness-policy.md"
+        policy.write_text(policy.read_text().replace("## State update workflow",
+                                                     "## State update workflow\nNew requirement"))
+        delta = context.render(self.repo, self.commit(), ["new-record"], receipt)
+        self.assertIn("New requirement", delta)
+        self.assertIn("## Event workflow", delta)
+        self.assertIn("## Validated frontmatter", delta)
+        self.assertNotIn("## Save gate", delta)
+
+    def test_range_subtraction_preserves_exact_coverage(self):
+        spans = [[], [[1, 10]], [[3, 4], [6, 9]], [[2, 3], [7, 8], [10, 14]], [[4, 4]]]
+
+        def lines(intervals):
+            return [n for a, b in intervals for n in range(a, b + 1)]
+
+        for required in spans:
+            for visible in spans:
+                expected = sorted(set(lines(required)) - set(lines(visible)))
+                self.assertEqual(lines(context.remaining(required, visible)), expected)
 
     def test_sizes_do_not_emit_instructions(self):
         counts = context.sizes(self.repo, self.rev, ["read"])

@@ -12,7 +12,7 @@ records and cannot verify the remote. Keep caches private or use `--no-cache`.
 
 ```bash
 python 3.add-ons/knowledge-retrieval/retrieve.py --ref "$REV" search "next milestone" --compact
-python 3.add-ons/knowledge-retrieval/retrieve.py --ref "$REV" read "$RECORD" --include "$LINKED" --max-output-chars 8000
+python 3.add-ons/knowledge-retrieval/retrieve.py --ref "$REV" read "$RECORD" --also "$OTHER" --compact --max-output-chars 8000
 ```
 
 - Read a known path or unique record ID directly. Otherwise search by title,
@@ -22,7 +22,12 @@ python 3.add-ons/knowledge-retrieval/retrieve.py --ref "$REV" read "$RECORD" --i
 - Read all relevant records and source notes. Check missing sources directly.
   `--section` retains all non-history sections and can add a history section.
   Use `--full` when history may matter. Cite the revision, path and anchor.
-- Repeat `--include PATH` for selected direct links with current context.
+- Prefer `read --compact` to shorten headers or minify JSON. Evidence stays
+  intact. Batch known, authorised records with repeated `--also PATH_OR_ID`,
+  including independent sources. Each record appears once. `--section`
+  applies to the first record, `--full` to all. All share a single budget.
+  Use separate calls if scope or access differs.
+- Instead of `--also`, repeat `--include PATH` for selected direct links with current context.
   References into omitted history can trigger full reads. `--expand` reads all
   direct local links in full, one hop only. Follow unresolved or external
   evidence separately. A ready response means the data fits. Resolve gaps,
@@ -54,7 +59,9 @@ or record inputs, runs no model and writes no records or caches. It reports
 aggregate sizes and checks for each query, including failed attempts and retries.
 Detailed and compact modes can differ in coverage. Compare failure counts
 before comparing size. The competing-evidence case deliberately exposes the
-section limit in detailed mode. Compact failures fail the benchmark.
+section limit in detailed mode. Batch mode groups explicit compact search
+candidates, uses compact reads and follows newly discovered links separately.
+Any compact or batch failure fails the benchmark.
 
 To include first and repeat instruction overhead for a verified revision, pass
 only numeric counts. No instruction text or repository paths enter the benchmark.

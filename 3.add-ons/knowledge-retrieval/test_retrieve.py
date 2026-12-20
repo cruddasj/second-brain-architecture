@@ -1,5 +1,6 @@
 """Synthetic Git repositories exercise the public retrieval interface."""
 import json
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -46,6 +47,23 @@ class RetrievalTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.repo = Path(self.tmp.name)
         fixture(self.repo)
+
+    def test_cli_batches_paths_and_ids_without_cache(self):
+        revision = build_index(self.repo, 'main', cache=False)['revision']
+        command = [sys.executable, str(Path(__file__).with_name('retrieve.py')),
+                   '--ref', revision, '--repo', str(self.repo), '--no-cache',
+                   'read', PROJECT, '--also', SUPPLIER, '--also', RECORD_ID, '--compact']
+        text = subprocess.check_output(command, text=True)
+        self.assertIn(revision, text)
+        self.assertEqual(text.count('Source: '), 2)
+        self.assertEqual(text.count('only after inspection approval'), 1)
+        self.assertIn('not guaranteed', text)
+        self.assertIn('Inspection approval is required.', text)
+        self.assertFalse((self.repo / '3.add-ons').exists())
+        failed = subprocess.run(command + ['--also', '2.core/archive/old.md'],
+                                text=True, capture_output=True)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertEqual(failed.stdout, '')
 
     def test_search_alias_and_record_identity(self):
         index = build_index(self.repo, 'main')
